@@ -127,12 +127,14 @@ web-teardown: ## Unload + remove the dashboard LaunchAgent (logs kept)
 	@rm -f "$(WEB_PLIST)"
 	@echo "✓ $(WEB_LABEL) removed"
 
-check: ## Local gate: typecheck + lint + test, non-zero if any fails
-	@status=0; \
-	bun run typecheck || status=1; \
-	bun run lint || status=1; \
-	bun run test || status=1; \
-	exit $$status
+check: ## Local gate: typecheck + lint + test in parallel, non-zero if any fails
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	bun run typecheck >$$d/typecheck 2>&1 & p1=$$!; \
+	bun run lint >$$d/lint 2>&1 & p2=$$!; \
+	bun run test >$$d/test 2>&1 & p3=$$!; \
+	wait $$p1; s1=$$?; wait $$p2; s2=$$?; wait $$p3; s3=$$?; \
+	cat $$d/typecheck $$d/lint $$d/test; \
+	[ $$s1 -eq 0 ] && [ $$s2 -eq 0 ] && [ $$s3 -eq 0 ]
 
 deploy: ## Ship the merged default branch: build + (re)install both LaunchAgents
 	@$(MAKE) --no-print-directory web-setup
