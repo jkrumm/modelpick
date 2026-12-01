@@ -257,17 +257,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai,anthropic"
   },
   {
-    "id": "claude-sonnet-4-5-20250929",
-    "provider": "anthropic",
-    "family": null,
-    "modality": "llm",
-    "display_name": "claude-sonnet-4-5-20250929",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct",
-    "legs": "openai,anthropic"
-  },
-  {
     "id": "claude-sonnet-4-6",
     "provider": "anthropic",
     "family": null,
