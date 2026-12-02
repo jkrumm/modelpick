@@ -143,3 +143,12 @@ that word to Sol `medium` (high adds 2.4 points for 38 % more cost a task), `xhi
 Both `gpt-6.2-sol` and `gpt-6.1-terra` answered a probe through the local gateway at `medium` and `xhigh`; both are
 rows of `opencode.json` now. Terra medium is the cheaper alternative if Sol's cost per lead shows up badly in
 usage-tracker. Re-open on a week of real lead cost and merge rate, not on a list price.
+
+### 2026-12-02 (later): Terra medium, not Sol medium
+
+Placed against the Claude ladder (same AA index): Sol medium 52.4 sits at Opus 5.5 high (51.8), above Opus medium (48.3)
+and Sonnet high (41.5); Terra high 42.5 is Sonnet high; Terra medium 38.1 falls between Sonnet medium (30.9) and high;
+Terra low 29.4 is Haiku high (30.0). The open seat takes the factory's routine and mid work, not its hard rows, so the
+owner's correction the same night ("we should use mostly Terra medium or low") holds: **the seat runs `gpt-6.1-terra`**,
+the factory's `high` on Terra `medium` ($0.17 a task), `xhigh` on Terra `high`, `max` on Terra `xhigh`; `oc`'s default
+is Terra too. Sol stays a row of `opencode.json` for hard work by hand.
