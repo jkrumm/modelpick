@@ -1995,17 +1995,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
-    "id": "gpt-image-1-mini",
-    "provider": "openai",
-    "family": null,
-    "modality": "image",
-    "display_name": "gpt-image-1-mini",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
     "id": "gpt-image-1.5",
     "provider": "openai",
     "family": null,
