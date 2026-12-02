@@ -161,3 +161,20 @@ measure, and on it **`gpt-6.2-sol` at `low` dominates Terra medium**: intelligen
 the same $0.18 a task, 18K vs 34K tokens and 342 vs 511 s a task (AA estimates; neither has a coding score yet, so both sit
 by intelligence rank). The seat runs Sol: the factory's `high` (and every word below it) on `low`, `xhigh` on `medium`,
 `max` on `high`; `oc`'s default is Sol low too.
+
+### 2026-12-02 (final): one rung per Claude role, not Sol for every lead
+
+The open seat only ever takes the factory's light rung: the light rule names the Issue and `startsOpen` moves it to
+OpenCode while the metered credit lasts. Sol low (Sonnet-high level) was a rung too high for that. The owner: "not all of
+the leads need to run Sol ... there's an easy tier which probably then Terra medium is sufficient", and the setup should
+translate the Claude ladder to cheaper OpenAI models, agnostic of the program. The ladder, on Argo's combined index:
+
+| role row (Claude) | AA | GPT word in lead-tiers.json | AA | cost a task |
+|-|-|-|-|-|
+| light: haiku high | 30.0 | `open`: Terra medium | 38.1 | $0.17 |
+| lead: sonnet high | 41.5 | `open-lead`: Sol low | 40.6 | $0.18 |
+| strong: opus high | 51.8 | `open-strong`: Sol medium | 52.4 | $0.41 |
+
+Terra low (29.4, $0.07) is haiku high's exact rung; the light leads take Terra medium at haiku's price per the owner,
+while the rendered OpenCode subagents (implementer, verifier, browser: haiku high in Claude) take Terra low. `open-lead`
+and `open-strong` wait on the factory starting those rows on OpenCode.
