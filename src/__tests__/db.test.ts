@@ -99,10 +99,14 @@ describe("IU catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("contains known IU catalog models", () => {
-    const ids = new Set(IU_CATALOG.map((m) => m.id));
-    expect(ids.has("gpt-image-1-mini")).toBe(true);
-    expect(ids.has("gpt-4o-transcribe")).toBe(true);
-    expect(ids.has("claude-opus-4-5-20251101")).toBe(true);
+  // Regenerated from the live /models legs daily, so individual ids come and go;
+  // assert the shape the sync guarantees instead of a spot-check that rots.
+  it("every entry names known IU legs", () => {
+    const known = new Set(["openai", "anthropic", "gemini", "decisions"]);
+    const bad = IU_CATALOG.filter((m) => {
+      const legs = (m.legs ?? "").split(",").filter(Boolean);
+      return legs.length === 0 || legs.some((leg) => !known.has(leg));
+    }).map((m) => m.id);
+    expect(bad).toEqual([]);
   });
 });
