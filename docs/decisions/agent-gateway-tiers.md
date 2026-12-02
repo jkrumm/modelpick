@@ -118,3 +118,28 @@ at p50, ~2x at p90, and a third of the cost (DeepSeek at peak rate; off-peak wou
 only over-count the Haiku arm (live reviews run Haiku), so the gap is if anything larger.
 **Haiku 5.5 EU stays on review, dispatch and warden.** Re-open when ArtificialAnalysis or a new
 snapshot moves the quality gap, not on price.
+
+
+## 2026-12-02 — the open lead seat and `oc` move off deepseek-v4.1-flash onto GPT-6.2 Sol
+
+The factory's OpenCode lead seat (`open`, dotfiles `config/opencode/lead-tiers.json`) and `oc`'s default ran
+`deepseek-v4.1-flash` at `high`. The owner, 2 Dec 2026, on seeing a lead run on it: DeepSeek flash is "a very cost
+ineffective and token inefficient model because it's very token hungry", and GPT Terra or Sol at medium should carry most
+work. This repo's own data agrees:
+
+| variant (Artificial Analysis) | intelligence | cost per task |
+|-|-|-|
+| deepseek-v4.1-flash 1017, high | 28.7 | $0.46 |
+| gpt-6.1-terra, medium | 38.1 | $0.17 |
+| gpt-6.1-terra, high | 42.5 | $0.26 |
+| gpt-6.2-sol, medium | 52.4 | $0.41 |
+| gpt-6.2-sol, high | 54.8 | $0.56 |
+
+CursorBench tokens per task (Epoch): DeepSeek flash 385K at high against Haiku 5.5's 77K at high, which is where its
+price edge goes. The 2026-10-19 re-bench above already showed 2-5x the turns.
+
+**Pick: `gpt-6.2-sol` at `medium`** on the `iu-responses` route. The factory files open seats at `high`; the tier maps
+that word to Sol `medium` (high adds 2.4 points for 38 % more cost a task), `xhigh` to `high`, `max` to `xhigh`.
+Both `gpt-6.2-sol` and `gpt-6.1-terra` answered a probe through the local gateway at `medium` and `xhigh`; both are
+rows of `opencode.json` now. Terra medium is the cheaper alternative if Sol's cost per lead shows up badly in
+usage-tracker. Re-open on a week of real lead cost and merge rate, not on a list price.
