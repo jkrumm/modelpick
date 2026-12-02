@@ -152,3 +152,12 @@ Terra low 29.4 is Haiku high (30.0). The open seat takes the factory's routine a
 owner's correction the same night ("we should use mostly Terra medium or low") holds: **the seat runs `gpt-6.1-terra`**,
 the factory's `high` on Terra `medium` ($0.17 a task), `xhigh` on Terra `high`, `max` on Terra `xhigh`; `oc`'s default
 is Terra too. Sol stays a row of `opencode.json` for hard work by hand.
+
+### 2026-12-02 (last): Sol low, on Argo's combined index
+
+The two sections above ranked on AA intelligence alone. Argo's /models combined index (50 % intelligence rank, 50 % coding
+rank, against an efficiency index of 60 % cost, 30 % time, 10 % tokens relative to the median variant) is the estate's
+measure, and on it **`gpt-6.2-sol` at `low` dominates Terra medium**: intelligence 40.6 vs 38.1 (Sonnet 5.5 high is 41.5),
+the same $0.18 a task, 18K vs 34K tokens and 342 vs 511 s a task (AA estimates; neither has a coding score yet, so both sit
+by intelligence rank). The seat runs Sol: the factory's `high` (and every word below it) on `low`, `xhigh` on `medium`,
+`max` on `high`; `oc`'s default is Sol low too.
