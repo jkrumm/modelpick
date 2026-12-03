@@ -4,6 +4,28 @@ import type { ModelInsert } from "./schema.js";
 
 export const IU_CATALOG: ModelInsert[] = [
   {
+    "id": "amazon-ergo-1-0",
+    "provider": "amazon",
+    "family": null,
+    "modality": "llm",
+    "display_name": "Amazon Ergo 1.0",
+    "context_window": 1048576,
+    "iu_listed": true,
+    "owned_by": "AWS Runtime Chat global us-east-1,AWS Runtime Chat global us-west-2",
+    "legs": "openai"
+  },
+  {
+    "id": "amazon.ergo-1.0",
+    "provider": "amazon",
+    "family": null,
+    "modality": "llm",
+    "display_name": "Amazon Ergo 1.0",
+    "context_window": 1048576,
+    "iu_listed": true,
+    "owned_by": "AWS Runtime Chat global us-east-1,AWS Runtime Chat global us-west-2",
+    "legs": "openai"
+  },
+  {
     "id": "claude-3-5-sonnet-latest",
     "provider": "anthropic",
     "family": null,
@@ -1003,6 +1025,28 @@ export const IU_CATALOG: ModelInsert[] = [
     "iu_listed": true,
     "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway GDPR,Gemini Agent Platform EU OpenAI direct",
     "legs": "openai,gemini"
+  },
+  {
+    "id": "gemini-4-live",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-4-live",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai"
+  },
+  {
+    "id": "gemini-4-live-translate",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-4-live-translate",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai"
   },
   {
     "id": "gemini-4-neon",
