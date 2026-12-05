@@ -122,6 +122,15 @@ export const EPOCH_BENCHMARKS: EpochBenchmark[] = [
     "superseded_by": null
   },
   {
+    "benchmark": "EBR-bench (before practice)",
+    "metric": null,
+    "in_eci": false,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-07-01",
+    "superseded_by": null
+  },
+  {
     "benchmark": "Mystery Game Puzzles",
     "metric": "mystery_game_puzzles",
     "in_eci": true,
