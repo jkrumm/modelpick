@@ -1,9 +1,11 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { db } from "./index.js";
-import { capabilityProbe, demo, models } from "./schema.js";
+import { capabilityProbe, demo, metricSnapshot, models } from "./schema.js";
 import type { Modality, Lang, Model, ProbeStatus, Residency, Demo } from "./schema.js";
 
 export type { Model, Demo };
+
+type Database = typeof db;
 
 // ── Models ────────────────────────────────────────────────────────────────────
 
@@ -24,35 +26,61 @@ export interface ProbeSummary {
   residency: Residency;
 }
 
-/** Latest capability_probe row per model, newest `checked_at` first — the one
- *  lookup both the alerts and the efficiency feed read access/residency
- *  from, so a probe's shape only gets deduplicated in one place. */
-export async function getLatestProbes(): Promise<Record<string, ProbeSummary>> {
-  const rows = await db
+/** Latest capability_probe row per model — the one lookup both the alerts and the
+ *  efficiency feed read access/residency from. Deduplicated in SQL: the table is an
+ *  append-only history, and reading all of it blocks the server's event loop. */
+export async function getLatestProbes(database: Database = db): Promise<Record<string, ProbeSummary>> {
+  const ranked = database
     .select({
-      model_id: capabilityProbe.model_id,
-      accessible: capabilityProbe.accessible,
-      probe_status: capabilityProbe.probe_status,
-      error: capabilityProbe.error,
-      latency_ms: capabilityProbe.latency_ms,
-      residency: capabilityProbe.residency,
-      checked_at: capabilityProbe.checked_at,
+      ...getTableColumns(capabilityProbe),
+      rank: sql<number>`row_number() over (partition by ${capabilityProbe.model_id} order by ${capabilityProbe.checked_at} desc, ${capabilityProbe.id} desc)`.as(
+        "rank",
+      ),
     })
     .from(capabilityProbe)
-    .orderBy(desc(capabilityProbe.checked_at));
+    .as("ranked");
+  const rows = await database.select().from(ranked).where(eq(ranked.rank, 1));
 
-  const map = new Map<string, ProbeSummary>();
-  for (const row of rows) {
-    if (map.has(row.model_id)) continue;
-    map.set(row.model_id, {
-      accessible: row.accessible,
-      probe_status: row.probe_status,
-      error: row.error,
-      latency_ms: row.latency_ms,
-      residency: row.residency,
-    });
-  }
-  return Object.fromEntries(map);
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.model_id,
+      {
+        accessible: row.accessible,
+        probe_status: row.probe_status,
+        error: row.error,
+        latency_ms: row.latency_ms,
+        residency: row.residency,
+      },
+    ]),
+  );
+}
+
+// ── Epoch metric rows ─────────────────────────────────────────────────────────
+
+/** The newest `epoch` row per (model, metric, conditions) of the given metrics, picked in
+ *  SQL (same order as `latestEpochRows`): metric_snapshot is an append-only history. */
+export async function getLatestEpochRows(metrics: string[], database: Database = db) {
+  const ranked = database
+    .select({
+      ...getTableColumns(metricSnapshot),
+      rank: sql<number>`row_number() over (partition by ${metricSnapshot.model_id}, ${metricSnapshot.metric}, ${metricSnapshot.conditions} order by ${metricSnapshot.captured_at} desc, ${metricSnapshot.id} desc)`.as(
+        "rank",
+      ),
+    })
+    .from(metricSnapshot)
+    .where(and(eq(metricSnapshot.source, "epoch"), inArray(metricSnapshot.metric, metrics)))
+    .as("ranked");
+  return database
+    .select({
+      id: ranked.id,
+      model_id: ranked.model_id,
+      metric: ranked.metric,
+      conditions: ranked.conditions,
+      value: ranked.value,
+      captured_at: ranked.captured_at,
+    })
+    .from(ranked)
+    .where(eq(ranked.rank, 1));
 }
 
 // ── Demo operations ────────────────────────────────────────────────────────────

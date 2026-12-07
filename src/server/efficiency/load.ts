@@ -1,7 +1,6 @@
 import { db } from "../../db/index.js";
-import { and, eq, inArray } from "drizzle-orm";
-import { aaVariant, metricSnapshot, models } from "../../db/schema.js";
-import { getLatestProbes } from "../../db/queries.js";
+import { aaVariant, models } from "../../db/schema.js";
+import { getLatestEpochRows, getLatestProbes } from "../../db/queries.js";
 import { loadAgwRoutes } from "./agw-routes.js";
 import { buildEfficiency } from "./build.js";
 import { CODING_BENCHMARKS } from "./coding.js";
@@ -17,17 +16,7 @@ export async function loadEfficiency(): Promise<EfficiencyResponse> {
     db.select().from(models),
     getLatestProbes(),
     loadAgwRoutes(),
-    db
-      .select({
-        id: metricSnapshot.id,
-        model_id: metricSnapshot.model_id,
-        metric: metricSnapshot.metric,
-        conditions: metricSnapshot.conditions,
-        value: metricSnapshot.value,
-        captured_at: metricSnapshot.captured_at,
-      })
-      .from(metricSnapshot)
-      .where(and(eq(metricSnapshot.source, "epoch"), inArray(metricSnapshot.metric, codingMetrics))),
+    getLatestEpochRows(codingMetrics),
   ]);
   return buildEfficiency({
     variants,

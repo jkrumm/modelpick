@@ -12,7 +12,7 @@ export function createReleaseAlertDeps(db: typeof defaultDb = defaultDb): Releas
       const [variants, modelRows, probes, alerted] = await Promise.all([
         db.select().from(aaVariant).orderBy(desc(aaVariant.release_date)),
         db.select().from(models),
-        getLatestProbes(),
+        getLatestProbes(db),
         db.select({ lineage: releaseAlert.lineage, kind: releaseAlert.kind }).from(releaseAlert),
       ]);
       return {
