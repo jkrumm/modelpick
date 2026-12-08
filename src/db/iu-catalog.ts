@@ -1302,6 +1302,28 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "glm-5.4",
+    "provider": "zhipu",
+    "family": null,
+    "modality": "llm",
+    "display_name": "GLM-5.4",
+    "context_window": 1000000,
+    "iu_listed": true,
+    "owned_by": "Nebius AI Cloud,Requesty-Global,Requesty-EU",
+    "legs": "openai"
+  },
+  {
+    "id": "glm-5.4-eu",
+    "provider": "zhipu",
+    "family": null,
+    "modality": "llm",
+    "display_name": "GLM-5.4 (EU)",
+    "context_window": 1000000,
+    "iu_listed": true,
+    "owned_by": "Nebius AI Cloud,Requesty-EU",
+    "legs": "openai"
+  },
+  {
     "id": "gpt-4.1",
     "provider": "openai",
     "family": null,
