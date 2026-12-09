@@ -1090,7 +1090,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "context_window": null,
     "iu_listed": true,
     "owned_by": "google",
-    "legs": "openai,gemini"
+    "legs": "openai"
   },
   {
     "id": "gemini-embedding-2",
@@ -1142,6 +1142,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "llm",
     "display_name": "gemini-nano-banana-2.1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai,gemini"
+  },
+  {
+    "id": "gemini-nano-banana-3",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-nano-banana-3",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "google",
@@ -1310,7 +1321,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "context_window": 1000000,
     "iu_listed": true,
     "owned_by": "Nebius AI Cloud,Requesty-Global,Requesty-EU",
-    "legs": "openai"
+    "legs": "openai,anthropic"
   },
   {
     "id": "glm-5.4-eu",
@@ -1321,7 +1332,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "context_window": 1000000,
     "iu_listed": true,
     "owned_by": "Nebius AI Cloud,Requesty-EU",
-    "legs": "openai"
+    "legs": "openai,anthropic"
   },
   {
     "id": "gpt-4.1",
