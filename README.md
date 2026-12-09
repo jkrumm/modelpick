@@ -72,6 +72,10 @@ bun run test        # Vitest unit tests
 bun run build       # SSR build
 ```
 
+## Deploy
+
+No GitHub Actions workflow: `Deploy` was removed on 2026-05-25 (`425087e`), so master's red runs from that day are history. Ship with `make deploy` on the mini (LaunchAgents); `make verify` probes `:7727/api/health`.
+
 ## Env
 
 Secrets resolve from 1Password at runtime — there is **no plaintext `.env`**. `.env.tpl` (tracked)
