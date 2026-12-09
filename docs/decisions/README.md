@@ -71,8 +71,7 @@ below — filename, the question it answers, its current verdict clause:
 - [writing-model.md](./writing-model.md) — the `writing` category pick → `claude-opus-4-6`
 - [agw-text-seats.md](./agw-text-seats.md) — agent-workflows' text seats: Claude tiers FAST/EASY/HARD/DECIDE measured on agw evals (Wave 6), cross-lab reviewers off Claude
   holds, explicitly under-evidenced for German.
-- [audio-stack.md](./audio-stack.md) — cloud TTS + STT → ElevenLabs via Replicate for TTS,
-  `gpt-4o-transcribe` for STT with `whisper` for EU/diarization gaps.
+- [audio-stack.md](./audio-stack.md) — cloud TTS → ElevenLabs via Replicate; STT is picked per use, see [STT per use (2026-12-09)](./audio-stack.md#stt-per-use-2026-12-09).
 - [iu-vs-ai-studio.md](./iu-vs-ai-studio.md) — IU gateway vs a personal Google AI Studio key →
   stay on IU; AI Studio only as a control.
 - [gemini-tool-calling-shapes.md](./gemini-tool-calling-shapes.md) — does the Hermes-brain

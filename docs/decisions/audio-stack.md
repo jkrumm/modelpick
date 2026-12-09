@@ -1,13 +1,11 @@
 # Audio Stack — Cloud TTS + STT
 
-> **Current verdict (2026-09-12):** TTS runs ElevenLabs via the IU Replicate route
+> **TTS verdict (2026-09-12):** TTS runs ElevenLabs via the IU Replicate route
 > (`elevenlabs/flash-v2.5` chat, `elevenlabs/v3` briefings, voice `Mark`), with Gemini 3.1
-> Flash TTS kept served as the EU-resident fallback. STT is `gpt-transcribe` since 2026-10-15
-> (US-routed, like the `gpt-4o-transcribe` it replaces) with `whisper` for EU/diarization gaps —
-> the primary STT's US routing is still an open residency question. See
-> [STT re-pick (2026-10-15)](#stt-re-pick-2026-10-15-gpt-transcribe).
-> **STT decided (2026-10-25):** `voxtral-mini-transcribe-3-0` (EU) is the audio-gateway default, deployed
-> 2026-10-25 with `gpt-transcribe` → `whisper` as fallback — see [German STT comparison](#german-stt-comparison-2026-10-25--decided-voxtral-mini).
+> Flash TTS kept served as a fallback.
+> **STT (2026-12-09):** picked per use, see [STT per use (2026-12-09)](#stt-per-use-2026-12-09).
+> Earlier STT picks, both superseded: `gpt-transcribe` (2026-10-15, [re-pick](#stt-re-pick-2026-10-15-gpt-transcribe))
+> and `voxtral-mini-transcribe-3-0` as audio-gateway default (2026-10-25, [German STT comparison](#german-stt-comparison-2026-10-25--decided-voxtral-mini)).
 > **Status of this record:** partly superseded — see §TTS re-pick (2026-08-26): ElevenLabs via
 > Replicate, which moved the top-level 2026-05-25 TTS decision (Gemini 3.1 Flash default).
 > Settled patterns live in [../GUIDELINES.md](../GUIDELINES.md).
@@ -55,6 +53,27 @@ informative adult male — fits the Hermes persona). audio-gateway gives Hermes 
 TTS over an OpenAI-compatible `/v1/audio/speech` by chunking, synthesizing per chunk, and
 concatenating with ffmpeg. Full mechanics in [../gemini-tts.md](../gemini-tts.md).
 
+## STT per use (2026-12-09)
+
+Owner, 2026-12-09: "EU hosting is not a limitation at all." Hosting region is not a selection criterion; quality, latency, cost and the use decide.
+
+| Use | Pick | Why |
+|-|-|-|
+| Dictation | MacWhisper, on-device Cohere Transcribe 2 (Q8) | On-device; the owner switched to it. |
+| Voice memos and files | `voxtral-small-transcribe-3-0` via the agw custom provider | Within about 2 s of Parakeet v3 on the voice-memo A/B, on the agw route already in use. |
+| Meetings | agw meeting flow: Voxtral small per track; attendee track with `diarize=true` and `speaker_references` (up to 8 clips of 3–15 s) | Named speakers from reference clips. |
+| Live captions | not used | — |
+
+Measurements, 2026-12-09:
+
+- MacWhisper 16.2's custom provider refuses speaker detection ("does not support speaker detection").
+- Synthetic 3-voice German clip (macOS `say` voices, 49 s): Scribe v2 found 3 of 3 speakers with every turn right; nova-3, Parakeet v3 and Whisper Turbo found 2.
+- IU's Replicate route ran `thomasmol/whisper-diarization`: 3 of 3 speakers in 2.9 s.
+- Voxtral small with reference clips attributed three real meetings correctly: 45 min in one request, 68–70 s.
+- Voice-memo A/B, seconds for 107 / 428 / 1003 s of audio: Voxtral small via agw 3.6 / 7.6 / 13.2; Cohere Transcribe 2 local 3.7 / 8.2 / 17.0; Parakeet v3 3.4 / 5.6 / 11.8; Whisper Turbo 13.3 / 31.5 / 60.1. Word agreement with Voxtral 90–95 %.
+- ElevenLabs free plan: 10,000 credits a month, about 66 credits per audio minute measured (about 2.5 h a month). Meetings (about 28 h of audio a month, both tracks billed) do not fit. No personal ElevenLabs payments: IU pays through agw.
+- Scribe v3 (2026-11-09) is not on Replicate.
+
 ## STT — gpt-4o-transcribe (whisper for the rest)
 
 `gpt-4o-transcribe` is the most accurate STT on the endpoint and the primary pick. Two limits
@@ -64,13 +83,9 @@ shape how it's used:
   audio-gateway downgrades requests to `json` and synthesizes the rich envelope (segment
   timestamps) that clients expect, plus language steering. When genuine timestamp/subtitle output
   is needed (e.g. MacWhisper), use **`whisper`** instead.
-- **Residency.** Per the verified IU capability matrix, `whisper` is EU-resident (Azure Sweden
-  Central) while `gpt-4o-transcribe` routes to the **OpenAI vendor key (US)** — see
-  [vision-and-image.md](./vision-and-image.md). The standing rule is that recorded personal voice
-  stays EU, which `whisper` satisfies and `gpt-4o-transcribe` does not. *Open point: the committed
-  primary STT being US-routed needs an explicit scope (gpt-4o-transcribe for non-sensitive /
-  accuracy-critical audio, `whisper` for personal voice) — or a re-pick to keep the EU gate
-  clean.*
+- **Residency** (a fact, not a gate; owner, 2026-12-09). `whisper` runs on Azure Sweden Central; `gpt-4o-transcribe`
+  routes to the **OpenAI vendor key (US)** — see [vision-and-image.md](./vision-and-image.md). The scoping question
+  this bullet raised is closed by [STT per use (2026-12-09)](#stt-per-use-2026-12-09).
 
 **Diarization** (`gpt-4o-transcribe-diarize`) remains the one capability neither EU model offers,
 for multi-speaker cases — accepting US routing for that specific use.
