@@ -1225,6 +1225,28 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "gemini-transcribe-1",
+    "provider": "google",
+    "family": null,
+    "modality": "stt",
+    "display_name": "gemini-transcribe-1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai,gemini"
+  },
+  {
+    "id": "gemini-transcribe-live-1",
+    "provider": "google",
+    "family": null,
+    "modality": "stt",
+    "display_name": "gemini-transcribe-live-1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai"
+  },
+  {
     "id": "GLM-4.5",
     "provider": "zhipu",
     "family": null,
@@ -2572,17 +2594,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "llm",
     "display_name": "MiniMaxAI/MiniMax-M3",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
-    "id": "MiniMaxAI/MiniMax-M3.1-Flash",
-    "provider": "minimax",
-    "family": null,
-    "modality": "llm",
-    "display_name": "MiniMaxAI/MiniMax-M3.1-Flash",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "system",
