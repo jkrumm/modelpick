@@ -1566,17 +1566,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
-    "id": "gpt-5-2025-08-07",
-    "provider": "openai",
-    "family": null,
-    "modality": "llm",
-    "display_name": "gpt-5-2025-08-07",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
     "id": "gpt-5-mini",
     "provider": "openai",
     "family": null,
@@ -1588,17 +1577,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
-    "id": "gpt-5-mini-2025-08-07",
-    "provider": "openai",
-    "family": null,
-    "modality": "llm",
-    "display_name": "gpt-5-mini-2025-08-07",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
     "id": "gpt-5-nano",
     "provider": "openai",
     "family": null,
@@ -1607,39 +1585,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "context_window": 272000,
     "iu_listed": true,
     "owned_by": "Middleware Francecentral OAI Server,OpenAI Vendor Group Key,IU AI Middleware Sweden Central Azure,Middleware Azure US East 2,IU AI Middleware East US 2 (CPG),IU AI Middleware Sweden Central Global Sink (CPG),IU AI Middleware Sweden Central (CPG),IU AI Middleware Sweden Central Global Sink",
-    "legs": "openai"
-  },
-  {
-    "id": "gpt-5-nano-2025-08-07",
-    "provider": "openai",
-    "family": null,
-    "modality": "llm",
-    "display_name": "gpt-5-nano-2025-08-07",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
-    "id": "gpt-5-pro",
-    "provider": "openai",
-    "family": null,
-    "modality": "llm",
-    "display_name": "gpt-5-pro",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
-    "id": "gpt-5-pro-2025-10-06",
-    "provider": "openai",
-    "family": null,
-    "modality": "llm",
-    "display_name": "gpt-5-pro-2025-10-06",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
     "legs": "openai"
   },
   {
@@ -1951,6 +1896,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "gpt-6-luna-healthcare",
+    "provider": "openai",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gpt-6-luna-healthcare",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "system",
+    "legs": "openai"
+  },
+  {
     "id": "gpt-6-sol",
     "provider": "openai",
     "family": null,
@@ -1995,6 +1951,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "gpt-6.1-terra-healthcare",
+    "provider": "openai",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gpt-6.1-terra-healthcare",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "system",
+    "legs": "openai"
+  },
+  {
     "id": "gpt-6.2-astra",
     "provider": "openai",
     "family": null,
@@ -2033,6 +2000,28 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "llm",
     "display_name": "gpt-6.2-sol-healthcare",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "system",
+    "legs": "openai"
+  },
+  {
+    "id": "gpt-6.3-astra",
+    "provider": "openai",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gpt-6.3-astra",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "system",
+    "legs": "openai"
+  },
+  {
+    "id": "gpt-6.3-astra-healthcare",
+    "provider": "openai",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gpt-6.3-astra-healthcare",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "system",
@@ -3062,17 +3051,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
-    "id": "o3-2025-04-16",
-    "provider": "openai",
-    "family": null,
-    "modality": "llm",
-    "display_name": "o3-2025-04-16",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
     "id": "o3-mini",
     "provider": "openai",
     "family": null,
@@ -3092,17 +3070,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "context_window": 200000,
     "iu_listed": true,
     "owned_by": "OpenAI Vendor Group Key,IU AI Middleware Sweden Central Azure",
-    "legs": "openai"
-  },
-  {
-    "id": "o3-pro-2025-06-10",
-    "provider": "openai",
-    "family": null,
-    "modality": "llm",
-    "display_name": "o3-pro-2025-06-10",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
     "legs": "openai"
   },
   {
