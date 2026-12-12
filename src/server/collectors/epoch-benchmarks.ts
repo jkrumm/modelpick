@@ -473,6 +473,15 @@ export const EPOCH_BENCHMARKS: EpochBenchmark[] = [
     "superseded_by": null
   },
   {
+    "benchmark": "CritPt v2",
+    "metric": "critpt_v2_external",
+    "in_eci": true,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-10-22",
+    "superseded_by": null
+  },
+  {
     "benchmark": "ExploitBench",
     "metric": "exploitbench_external",
     "in_eci": true,
