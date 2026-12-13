@@ -2010,10 +2010,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "openai",
     "family": null,
     "modality": "llm",
-    "display_name": "gpt-6.3-astra",
-    "context_window": null,
+    "display_name": "GPT-6.3 Astra",
+    "context_window": 1050000,
     "iu_listed": true,
-    "owned_by": "system",
+    "owned_by": "OpenAI Vendor Group Key",
     "legs": "openai"
   },
   {
