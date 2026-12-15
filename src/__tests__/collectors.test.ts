@@ -34,6 +34,7 @@ const resolve = createIdResolver([
   "tts-hd",
   "whisper",
   "gpt-4o-mini-transcribe",
+  "gemini-3.8-flash",
 ]);
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -296,6 +297,23 @@ const AA_MODELS: unknown[] = [
     pricing: null,
     performance: null,
   },
+  {
+    // Live shape since 2026-12: legacy performance all null, speed under performance_v3 as means.
+    id: "5b0a6e0e-2b8e-4a39-9d0e-0f4c3f6c6a11",
+    slug: "gemini-3-8-flash",
+    name: "Gemini 3.8 Flash (High)",
+    evaluations: { artificial_analysis_intelligence_index: 70.0 },
+    pricing: null,
+    performance: {
+      median_output_tokens_per_second: null,
+      median_time_to_first_token_seconds: null,
+    },
+    performance_v3: {
+      mean_output_tokens_per_second: 180,
+      mean_time_to_first_token_seconds: 0.9,
+      mean_time_to_first_answer_token_seconds: 4.5,
+    },
+  },
 ];
 
 function aaPage(data: unknown[], hasMore: boolean): unknown {
@@ -313,8 +331,8 @@ describe("collectArtificialAnalysis — free language endpoint", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(AA_SINGLE_PAGE));
     const result = await collectArtificialAnalysis(resolve);
 
-    // claude-sonnet-4-6: all six; gpt-5.5: quality + latency_p50
-    expect(result.metrics.length).toBe(8);
+    // claude-sonnet-4-6: all six; gpt-5.5: quality + latency_p50; gemini-3.8-flash: quality + 2 speed
+    expect(result.metrics.length).toBe(11);
   });
 
   it("maps quality metric from intelligence_index", async () => {
@@ -357,6 +375,19 @@ describe("collectArtificialAnalysis — free language endpoint", () => {
     expect(byMetric.get("latency_p50")).toBeCloseTo(0.42);
   });
 
+  it("reads speed from performance_v3 when the legacy object is null", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(AA_SINGLE_PAGE));
+    const result = await collectArtificialAnalysis(resolve);
+
+    const byMetric = new Map(
+      result.metrics.filter((m) => m.model_id === "gemini-3.8-flash").map((m) => [m.metric, m.value]),
+    );
+    expect(byMetric.get("throughput")).toBe(180);
+    expect(byMetric.get("latency_p50")).toBeCloseTo(0.9);
+    const variant = result.aaVariants?.find((v) => v.slug === "gemini-3-8-flash");
+    expect(variant).toMatchObject({ tps: 180, ttft_sec: 0.9, ttfat_sec: 4.5, e2e_sec: null });
+  });
+
   it("skips null metric values gracefully — missing must not become zero", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(AA_SINGLE_PAGE));
     const result = await collectArtificialAnalysis(resolve);
@@ -386,7 +417,7 @@ describe("collectArtificialAnalysis — free language endpoint", () => {
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(urls[0]).toContain("/api/v2/language/models/free?page=1");
     expect(urls[1]).toContain("page=2");
-    expect(result.metrics.length).toBe(8);
+    expect(result.metrics.length).toBe(11);
   });
 
   it("takes a pinned id's scores from its pinned snapshot, never the undated slug", async () => {

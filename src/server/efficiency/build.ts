@@ -117,6 +117,8 @@ export function buildEfficiency(input: BuildInput): EfficiencyResponse {
     null,
   );
 
+  const timeUnavailable = out.length > 0 && out.every((v) => v.tps === null);
+
   return {
     capturedAt,
     generatedAt: now.toISOString(),
@@ -124,5 +126,6 @@ export function buildEfficiency(input: BuildInput): EfficiencyResponse {
     variants: out,
     routes: outRoutes,
     routesError,
+    unavailable: timeUnavailable ? ["time"] : [],
   };
 }

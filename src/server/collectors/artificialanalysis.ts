@@ -26,11 +26,19 @@ interface AAPricing {
   price_1m_cache_write_tokens?: number | null;
 }
 
+// Legacy shape: every field is null on the live free endpoint since 2026-12 (moved to performance_v3).
 interface AAPerformance {
   median_output_tokens_per_second?: number | null;
   median_time_to_first_token_seconds?: number | null;
   median_time_to_first_answer_token_seconds?: number | null;
   median_end_to_end_response_time_seconds?: number | null;
+}
+
+// Current shape (live 2026-12-15): means instead of medians, no end-to-end time.
+interface AAPerformanceV3 {
+  mean_output_tokens_per_second?: number | null;
+  mean_time_to_first_token_seconds?: number | null;
+  mean_time_to_first_answer_token_seconds?: number | null;
 }
 
 interface AAModel {
@@ -45,6 +53,7 @@ interface AAModel {
   evaluations?: AAEvaluations | null;
   pricing?: AAPricing | null;
   performance?: AAPerformance | null;
+  performance_v3?: AAPerformanceV3 | null;
 }
 
 interface AAPage {
@@ -73,6 +82,26 @@ async function fetchAllModels(key: string): Promise<AAModel[]> {
 const num = (v: number | null | undefined): number | null =>
   v !== null && v !== undefined && isFinite(v) ? v : null;
 
+export interface AASpeed {
+  tps: number | null;
+  ttft_sec: number | null;
+  ttfat_sec: number | null;
+  e2e_sec: number | null;
+}
+
+/** performance_v3 first, the legacy performance object as a fallback; e2e exists only in the legacy one. */
+export function speedOf(m: AAModel): AASpeed {
+  const v3 = m.performance_v3;
+  const legacy = m.performance;
+  return {
+    tps: num(v3?.mean_output_tokens_per_second) ?? num(legacy?.median_output_tokens_per_second),
+    ttft_sec: num(v3?.mean_time_to_first_token_seconds) ?? num(legacy?.median_time_to_first_token_seconds),
+    ttfat_sec:
+      num(v3?.mean_time_to_first_answer_token_seconds) ?? num(legacy?.median_time_to_first_answer_token_seconds),
+    e2e_sec: num(legacy?.median_end_to_end_response_time_seconds),
+  };
+}
+
 /** One row per AA slug, effort parsed from the slug (bare slug: `max` or `default`). */
 export function toVariantRows(models: AAModel[]): AaVariantRow[] {
   const efforts = resolveEfforts(models.flatMap((m) => (m.slug ? [{ slug: m.slug, name: m.name }] : [])));
@@ -92,10 +121,7 @@ export function toVariantRows(models: AAModel[]): AaVariantRow[] {
         price_out: num(m.pricing?.price_1m_output_tokens),
         price_cache_read: num(m.pricing?.price_1m_cache_hit_tokens),
         price_cache_write: num(m.pricing?.price_1m_cache_write_tokens),
-        tps: num(m.performance?.median_output_tokens_per_second),
-        ttft_sec: num(m.performance?.median_time_to_first_token_seconds),
-        ttfat_sec: num(m.performance?.median_time_to_first_answer_token_seconds),
-        e2e_sec: num(m.performance?.median_end_to_end_response_time_seconds),
+        ...speedOf(m),
       },
     ];
   });
@@ -170,20 +196,9 @@ export async function collectArtificialAnalysis(resolve: IdResolver): Promise<Co
       model.evaluations?.artificial_analysis_coding_index,
       0.9,
     );
-    addMetric(
-      metrics,
-      localId,
-      "throughput",
-      model.performance?.median_output_tokens_per_second,
-      0.9,
-    );
-    addMetric(
-      metrics,
-      localId,
-      "latency_p50",
-      model.performance?.median_time_to_first_token_seconds,
-      0.9,
-    );
+    const speed = speedOf(model);
+    addMetric(metrics, localId, "throughput", speed.tps, 0.9);
+    addMetric(metrics, localId, "latency_p50", speed.ttft_sec, 0.9);
     // Prices already in per-million-token units from AA
     addMetric(metrics, localId, "price_in", model.pricing?.price_1m_input_tokens, 0.9);
     addMetric(metrics, localId, "price_out", model.pricing?.price_1m_output_tokens, 0.9);

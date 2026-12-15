@@ -295,6 +295,32 @@ describe("buildEfficiency", () => {
     expect(medium.iu).toEqual({ id: "gpt-6.1-terra", listed: true, accessible: true, legs: ["openai"] });
   });
 
+  it("fills speed from the fixture (live shape: performance_v3) and declares nothing unavailable", () => {
+    const withTps = res.variants.filter((v) => v.tps !== null);
+    expect(withTps.length).toBeGreaterThan(0);
+    expect(withTps.every((v) => v.ttfatSec !== null)).toBe(true);
+    expect(res.variants.some((v) => v.timePerTaskEstSec !== null)).toBe(true);
+    expect(res.unavailable).toEqual([]);
+  });
+
+  it("fails loudly when AA moves speed again: all-null tps must be declared unavailable", () => {
+    // The fixture without any readable speed field, as the legacy-only reader saw the live answer.
+    const stripped = toVariantRows(
+      AA.map((m) => ({ ...m, performance: null, performance_v3: null })),
+    ).map((r) => ({ ...r, ...stamp }));
+    const out = buildEfficiency({
+      variants: stripped,
+      models: [],
+      probes: new Map(),
+      routes: [],
+      routesError: null,
+      now: NOW,
+    });
+    expect(out.variants.length).toBeGreaterThan(0);
+    expect(out.variants.every((v) => v.tps === null)).toBe(true);
+    expect(out.unavailable).toEqual(["time"]);
+  });
+
   it("maps the snapshot pin and residency twins onto one catalog id", () => {
     const flash = res.variants.find((v) => v.slug === "deepseek-v4-1-flash-1017-high")!;
     expect(flash.iu.id).toBe("deepseek-v4.1-flash");

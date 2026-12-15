@@ -222,6 +222,11 @@ Contract: `src/server/efficiency/types.ts` (change it only together with Argo).
   else `max` when the lineage has any other effort row, else `default`. Slugs that vanish keep their row;
   `updated_at` shows how stale. AA terms: API only, never scrape the website, attribution required
   (`source.attribution` in the response).
+- **Speed fields.** Since 2026-12 the free endpoint nulls `performance.median_*` and carries speed
+  under `performance_v3` (`mean_output_tokens_per_second`, `mean_time_to_first_token_seconds`,
+  `mean_time_to_first_answer_token_seconds`; no end-to-end time, so `e2eSec` is null). The collector reads
+  v3 first and falls back to the legacy object. When no variant has a tps, `/api/efficiency` carries
+  `unavailable: ["time"]`; a test fails if speed goes null without that declaration. The v3 values are means.
 - **Estimates.** AA's free tier has no tokens or time per task, so `tokensPerTaskEst =
   costPerTask / priceOut * 1e6` and `timePerTaskEstSec = tokensPerTaskEst / tps`. Validated once:
   rank correlation 0.69 with AA's published time per task, overstated 2-4x for Anthropic/OpenAI and

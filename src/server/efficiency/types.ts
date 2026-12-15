@@ -84,4 +84,9 @@ export interface EfficiencyResponse {
   routes: EfficiencyRoute[];
   /** agw unavailable: routes is empty and this is set; the response is still 200. */
   routesError: string | null;
+  /**
+   * Fields the data source stopped carrying: `time` when no variant has a tps (so every
+   * tps, ttfatSec and timePerTaskEstSec is null by absence, not by gap). Empty while speed flows.
+   */
+  unavailable: Array<"time">;
 }
