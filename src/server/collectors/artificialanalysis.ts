@@ -82,7 +82,7 @@ async function fetchAllModels(key: string): Promise<AAModel[]> {
 const num = (v: number | null | undefined): number | null =>
   v !== null && v !== undefined && isFinite(v) ? v : null;
 
-export interface AASpeed {
+interface AASpeed {
   tps: number | null;
   ttft_sec: number | null;
   ttfat_sec: number | null;
@@ -90,7 +90,7 @@ export interface AASpeed {
 }
 
 /** performance_v3 first, the legacy performance object as a fallback; e2e exists only in the legacy one. */
-export function speedOf(m: AAModel): AASpeed {
+function speedOf(m: AAModel): AASpeed {
   const v3 = m.performance_v3;
   const legacy = m.performance;
   return {
