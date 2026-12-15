@@ -2974,6 +2974,28 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "nano-banana-3",
+    "provider": "google",
+    "family": null,
+    "modality": "image",
+    "display_name": "Nano Banana 3",
+    "context_window": 131072,
+    "iu_listed": true,
+    "owned_by": "LiteLLM 2026 Gateway",
+    "legs": "openai,gemini"
+  },
+  {
+    "id": "nano-banana-3-chat",
+    "provider": "google",
+    "family": null,
+    "modality": "image",
+    "display_name": "Nano Banana 3 (Markdown)",
+    "context_window": 131072,
+    "iu_listed": true,
+    "owned_by": "Media Proxy Gateway Server",
+    "legs": "openai"
+  },
+  {
     "id": "nano-banana-pro",
     "provider": "google",
     "family": null,
