@@ -2340,10 +2340,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "openai",
     "family": null,
     "modality": "stt",
-    "display_name": "gpt-transcribe",
-    "context_window": null,
+    "display_name": "GPT Transcribe",
+    "context_window": 128000,
     "iu_listed": true,
-    "owned_by": "system",
+    "owned_by": "OpenAI Vendor Group Key,IU AI Middleware Sweden Central Global Sink",
     "legs": "openai"
   },
   {
@@ -3608,7 +3608,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Whisper",
     "context_window": 4096,
     "iu_listed": true,
-    "owned_by": "IU AI Middleware Sweden Central Azure",
+    "owned_by": "Middleware Westeurope OAI Server,IU AI Middleware Sweden Central Azure,IU AI o1 Special Sweden",
     "legs": "openai"
   }
 ];
