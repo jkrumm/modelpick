@@ -1082,6 +1082,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "gemini-decision-2",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-decision-2",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai"
+  },
+  {
     "id": "gemini-embedding-001",
     "provider": "google",
     "family": null,
