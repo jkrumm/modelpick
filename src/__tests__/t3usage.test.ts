@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { createClient } from "@libsql/client/node";
+import { drizzle } from "drizzle-orm/libsql";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createIdResolver } from "../server/collectors/normalize.js";
 import {
@@ -8,7 +10,8 @@ import {
   type T3Snapshot,
   type T3Store,
 } from "../server/collectors/t3usage.js";
-import { modelIdOf, toT3Response } from "../server/usage/t3.js";
+import { createT3Store, loadT3Usage, modelIdOf, toT3Response } from "../server/usage/t3.js";
+import * as schema from "../db/schema.js";
 
 const load = (name: string): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL(`../../fixtures/t3/${name}.json`, import.meta.url), "utf8")) as Record<
@@ -82,6 +85,41 @@ describe("model mapping", () => {
     expect(body.fetchedAt).toBe("2026-12-16T03:10:00.000Z");
     expect(body.days).toHaveLength(30);
     expect(body.models[0]).toMatchObject({ model: "Opus 5.5", modelId: "claude-opus-5-5" });
+  });
+});
+
+describe("createT3Store", () => {
+  const memoryDb = async () => {
+    const client = createClient({ url: ":memory:" });
+    await client.execute(
+      "create table t3_usage (id integer primary key, fetched_at text, checked_at text not null, payload text)",
+    );
+    return drizzle(client, { schema });
+  };
+  const snapshot: T3Snapshot = {
+    days: [{ day: "2026-12-14", claude: 0.5, codex: 0.3, antigravity: 0.2, estimated: 0 }],
+    modelsDay: "2026-12-14",
+    models: [{ model: "Opus 5.5", harness: "claudeAgent", share: 0.4 }],
+  };
+
+  it("records a rejected first answer as an attempt without a snapshot", async () => {
+    const db = await memoryDb();
+    const store = createT3Store(db);
+    expect(await store.readCheckedAt()).toBeNull();
+    await store.markChecked("2026-12-16T05:00:00.000Z");
+    expect(await store.readCheckedAt()).toBe("2026-12-16T05:00:00.000Z");
+    expect(await loadT3Usage(resolve, db)).toBeNull();
+  });
+
+  it("saves a snapshot, serves it, and keeps it through a later rejected attempt", async () => {
+    const db = await memoryDb();
+    const store = createT3Store(db);
+    await store.saveSnapshot(snapshot, "2026-12-15T05:00:00.000Z");
+    await store.markChecked("2026-12-16T05:00:00.000Z");
+    const body = await loadT3Usage(resolve, db);
+    expect(body).toMatchObject({ fetchedAt: "2026-12-15T05:00:00.000Z", modelsDay: "2026-12-14" });
+    expect(body?.models[0]).toMatchObject({ model: "Opus 5.5", modelId: "claude-opus-5-5" });
+    expect(await store.readCheckedAt()).toBe("2026-12-16T05:00:00.000Z");
   });
 });
 

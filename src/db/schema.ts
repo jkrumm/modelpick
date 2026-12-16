@@ -177,14 +177,15 @@ export const releaseAlert = sqliteTable("release_alert", {
 });
 
 // ── T3 Code usage shares (slopalytics.com, one row) ──────────────────────────
-// Single-row table (id = 1): the last good parse of the two published files. `fetched_at` moves only
-// on an accepted answer, `checked_at` on every attempt that got an answer (also a rejected one), so
-// one request per file per day holds. `payload` is the JSON of `T3Snapshot` (collectors/t3usage.ts).
+// Single-row table (id = 1): the last good parse of the two published files. `fetched_at` and `payload`
+// (the JSON of `T3Snapshot`, collectors/t3usage.ts) move only on an accepted answer and are null while
+// only a rejected answer was seen; `checked_at` moves on every attempt that got an answer, so one
+// request per file per day holds.
 export const t3Usage = sqliteTable("t3_usage", {
   id: integer("id").primaryKey(),
-  fetched_at: text("fetched_at").notNull(),
+  fetched_at: text("fetched_at"),
   checked_at: text("checked_at").notNull(),
-  payload: text("payload").notNull(),
+  payload: text("payload"),
 });
 
 // ── Audio demos (TTS/STT, curated by admin) ──────────────────────────────────

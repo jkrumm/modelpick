@@ -32,7 +32,10 @@ export function createT3Store(db: typeof defaultDb = defaultDb): T3Store {
         .onConflictDoUpdate({ target: t3Usage.id, set: { fetched_at: at, checked_at: at, payload } });
     },
     markChecked: async (at) => {
-      await db.update(t3Usage).set({ checked_at: at }).where(eq(t3Usage.id, ROW_ID));
+      await db
+        .insert(t3Usage)
+        .values({ id: ROW_ID, checked_at: at })
+        .onConflictDoUpdate({ target: t3Usage.id, set: { checked_at: at } });
     },
   };
 }
@@ -56,12 +59,12 @@ export function toT3Response(
   };
 }
 
-/** Null before the first accepted fetch. */
+/** Null before the first accepted fetch (a row that only recorded a rejected answer has no payload). */
 export async function loadT3Usage(
   resolve: IdResolver,
   db: typeof defaultDb = defaultDb,
 ): Promise<T3UsageResponse | null> {
   const [row] = await db.select().from(t3Usage).where(eq(t3Usage.id, ROW_ID));
-  if (!row) return null;
+  if (!row?.payload || !row.fetched_at) return null;
   return toT3Response(row.fetched_at, JSON.parse(row.payload) as T3Snapshot, resolve);
 }

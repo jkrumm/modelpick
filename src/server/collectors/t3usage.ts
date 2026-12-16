@@ -131,7 +131,7 @@ export interface T3Result {
 }
 
 async function fetchJson(url: string): Promise<unknown> {
-  const resp = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+  const resp = await fetch(url, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(30_000) });
   if (!resp.ok) throw new Error(`HTTP ${resp.status} on ${url}`);
   return resp.json();
 }
