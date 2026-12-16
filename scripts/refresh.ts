@@ -17,6 +17,8 @@ import {
 import { createReleaseAlertDeps } from "../src/server/alerts/store.js";
 import { runReleaseAlerts } from "../src/server/alerts/releases.js";
 import { upsertAaVariants } from "../src/server/efficiency/store.js";
+import { collectT3Usage } from "../src/server/collectors/t3usage.js";
+import { createT3Store } from "../src/server/usage/t3.js";
 import { createIdResolver } from "../src/server/collectors/normalize.js";
 import { db, client } from "../src/db/index.js";
 import { models } from "../src/db/schema.js";
@@ -44,6 +46,7 @@ const result = await runRefresh({
   },
   upsertAaVariants: (rows) => upsertAaVariants(rows),
   releaseAlerts: () => runReleaseAlerts({ deps: createReleaseAlertDeps() }),
+  collectT3Usage: () => collectT3Usage({ store: createT3Store() }),
 });
 
 // collectEpoch and syncCatalog rewrite tracked files; ship them so the unattended checkout

@@ -176,6 +176,17 @@ export const releaseAlert = sqliteTable("release_alert", {
   notified_at: text("notified_at").notNull().default(now),
 });
 
+// ── T3 Code usage shares (slopalytics.com, one row) ──────────────────────────
+// Single-row table (id = 1): the last good parse of the two published files. `fetched_at` moves only
+// on an accepted answer, `checked_at` on every attempt that got an answer (also a rejected one), so
+// one request per file per day holds. `payload` is the JSON of `T3Snapshot` (collectors/t3usage.ts).
+export const t3Usage = sqliteTable("t3_usage", {
+  id: integer("id").primaryKey(),
+  fetched_at: text("fetched_at").notNull(),
+  checked_at: text("checked_at").notNull(),
+  payload: text("payload").notNull(),
+});
+
 // ── Audio demos (TTS/STT, curated by admin) ──────────────────────────────────
 
 export const demo = sqliteTable(

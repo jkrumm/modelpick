@@ -22,6 +22,7 @@ const makeDeps = (overrides: Partial<RefreshDeps> = {}): RefreshDeps => ({
   insertMetrics: vi.fn().mockResolvedValue(undefined),
   upsertAaVariants: vi.fn().mockResolvedValue(undefined),
   releaseAlerts: vi.fn().mockResolvedValue({ seeded: false, published: 0, failed: 0 }),
+  collectT3Usage: vi.fn().mockResolvedValue({ status: "skipped", message: "not due" }),
   ...overrides,
 });
 
@@ -193,6 +194,26 @@ describe("runRefresh", () => {
     const result = await runRefresh(deps);
     expect(result.degraded).toEqual(["release-alerts"]);
     expect(result.allOk).toBe(false);
+    expect(result.collect.ok).toBe(true);
+  });
+
+  it("runs the T3 step once and degrades only on a rejected answer", async () => {
+    const ok = makeDeps();
+    expect((await runRefresh(ok)).degraded).toEqual([]);
+    expect(ok.collectT3Usage).toHaveBeenCalledOnce();
+
+    const rejected = makeDeps({
+      collectT3Usage: vi.fn().mockResolvedValue({ status: "rejected", message: "usage schemaVersion 5, expected 4" }),
+    });
+    const result = await runRefresh(rejected);
+    expect(result.degraded).toEqual(["t3usage"]);
+    expect(result.allOk).toBe(false);
+  });
+
+  it("degrades once when the T3 fetch throws, without stopping the run", async () => {
+    const result = await runRefresh(makeDeps({ collectT3Usage: vi.fn().mockRejectedValue(new Error("HTTP 503")) }));
+    expect(result.t3usage.ok).toBe(false);
+    expect(result.degraded).toEqual(["t3usage"]);
     expect(result.collect.ok).toBe(true);
   });
 

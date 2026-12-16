@@ -1,4 +1,4 @@
-.PHONY: dev build db-push db-seed models probe collect refresh refresh-setup refresh-check refresh-teardown \
+.PHONY: dev build db-push db-seed models probe collect t3usage refresh refresh-setup refresh-check refresh-teardown \
 	web-setup web-check web-teardown web-restart \
 	help check deploy verify version logs main-checkout
 
@@ -44,6 +44,9 @@ probe: ## Probe every catalog model once (cents)
 
 collect: ## Collect leaderboard + price metrics
 	bun run collect
+
+t3usage: ## Fetch the published T3 Code usage shares (once a day, after 03:00 UTC; run `make db-push` first after pulling schema changes)
+	bun run t3usage
 
 refresh: ## Full refresh: catalog → probe → collect → alerts (run `make db-push` first after pulling schema changes)
 	bun run refresh

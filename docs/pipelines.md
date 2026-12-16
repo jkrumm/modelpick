@@ -210,6 +210,25 @@ Three things fall out of that table:
    completion that is indistinguishable from a failure. Same trap as the bake-off's Gemini
    note and the 600-token cap that used to sit in `benchmark-throughput.ts`.
 
+## T3 Code usage shares (`GET /api/usage/t3`)
+
+slopalytics.com has no API; its usage page loads two static files, refreshed daily at about 02:17 UTC:
+`/data/t3-usage.json` (schemaVersion 4: `sent`, `models`, `metrics`, `prices`, `completed`) and
+`/data/t3-balance-history.json` (schemaVersion 3, columns `day, claudeShare, codexShare, antigravityShare, estimated`).
+Only shares are published, never absolute counts. Private use, no attribution shown (owner, 2026-12-16).
+
+- **Collector** `src/server/collectors/t3usage.ts`, a refresh step after the alerts (`make t3usage` runs it alone and is the first
+  fill after a deploy). Due only after 03:00 UTC and when no answer was seen since that moment, so one request per file per
+  day; the route never fetches. Generic User-Agent.
+- **Schema guard.** Another `schemaVersion`, a missing key, other balance columns or a malformed row rejects the answer: logged,
+  the last good snapshot stays, the attempt counts for the day, the refresh run is degraded (`t3usage`). An HTTP failure throws,
+  records nothing and retries on the next run.
+- **Store.** One row in `t3_usage` (`make db-push` creates it): every day of tool shares plus the model shares of the newest day.
+- **Response.** `fetchedAt`, `days` (day, claude, codex, antigravity, estimated), `modelsDay`, `models` (published name, `harness`,
+  `share` = turns per 100,000 that day / 100,000, `modelId` through `createIdResolver`, the Claude harness also tried with a
+  `claude-` prefix; null for buckets such as "Other models" and for names the catalog lacks), sorted by share. A name appears once per
+  harness. 503 until the first accepted fetch.
+
 ## Efficiency feed (`GET /api/efficiency`)
 
 Argo renders the model decision surface by relaying this endpoint; modelpick only serves data.

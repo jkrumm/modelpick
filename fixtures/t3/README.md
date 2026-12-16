@@ -1,0 +1,1 @@
+Cuts of the two files slopalytics.com publishes (T3 Code usage shares): the last 30 days and the 30 models with the highest share on the newest day; the `sent`, `metrics`, `prices` and `completed` sections are trimmed to a few rows because the parser only checks that they exist. Private use; refresh with the URLs in `src/server/collectors/t3usage.ts`.

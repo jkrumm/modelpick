@@ -1,5 +1,6 @@
 import type { ReleaseAlertSummary } from "./alerts/releases.js";
 import type { AaVariantRow, NormalizedMetric, CollectorResult } from "./collectors/normalize.js";
+import type { T3Result } from "./collectors/t3usage.js";
 
 export interface RefreshStepResult {
   ok: boolean;
@@ -12,6 +13,8 @@ export interface RefreshResult {
   collect: RefreshStepResult;
   /** New-release ntfy pushes. A failure here degrades the run but never stops later steps. */
   alerts: RefreshStepResult;
+  /** T3 Code usage shares: once a day after 03:00 UTC, otherwise a no-op. A rejected answer degrades the run. */
+  t3usage: RefreshStepResult;
   /** Collectors that failed or returned 0 rows. Their metrics are still persisted; the run is not allOk. */
   degraded: string[];
   allOk: boolean;
@@ -33,6 +36,7 @@ export interface RefreshDeps {
   upsertAaVariants: (rows: AaVariantRow[]) => Promise<void>;
   /** After collect: pushes new big releases (AA lineages, listed IU ids). */
   releaseAlerts: () => Promise<ReleaseAlertSummary>;
+  collectT3Usage: () => Promise<T3Result>;
 }
 
 async function runStep(name: string, fn: () => Promise<string>): Promise<RefreshStepResult> {
@@ -111,6 +115,13 @@ export async function runRefresh(deps: RefreshDeps): Promise<RefreshResult> {
   });
   if (!alerts.ok) degraded.push("release-alerts");
 
+  const t3usage = await runStep("t3usage", async () => {
+    const r = await deps.collectT3Usage();
+    if (r.status === "rejected") degraded.push("t3usage");
+    return `${r.status}: ${r.message}`;
+  });
+  if (!t3usage.ok) degraded.push("t3usage");
+
   if (degraded.length > 0) console.error(`[refresh] degraded sources: ${degraded.join(", ")}`);
   const allOk = catalog.ok && probe.ok && collect.ok && degraded.length === 0;
   const okCount = [catalog, probe, collect].filter((s) => s.ok).length;
@@ -118,5 +129,5 @@ export async function runRefresh(deps: RefreshDeps): Promise<RefreshResult> {
     `[refresh] summary: ${okCount}/3 steps ok${degraded.length > 0 ? `, ${degraded.length} degraded source(s)` : ""}`,
   );
 
-  return { catalog, probe, collect, alerts, degraded, allOk };
+  return { catalog, probe, collect, alerts, t3usage, degraded, allOk };
 }
