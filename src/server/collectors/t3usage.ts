@@ -138,7 +138,7 @@ export function isT3Due(now: Date, checkedAt: string | null): boolean {
 export interface T3Store {
   /** `checked_at` of the stored row, null when nothing is stored yet. */
   readCheckedAt: () => Promise<string | null>;
-  /** An accepted answer: replaces the snapshot and upserts every day's model shares. */
+  /** An accepted answer: replaces the snapshot and each listed day's model shares whole. */
   saveSnapshot: (snapshot: T3Snapshot, at: string) => Promise<void>;
   /** A rejected answer: the last good snapshot stays, only the attempt is recorded. */
   markChecked: (at: string) => Promise<void>;
