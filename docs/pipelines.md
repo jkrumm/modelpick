@@ -223,11 +223,14 @@ Only shares are published, never absolute counts. Private use, no attribution sh
 - **Schema guard.** Another `schemaVersion`, a missing key, other balance columns or a malformed row rejects the answer: logged,
   the last good snapshot stays, the attempt counts for the day, the refresh run is degraded (`t3usage`). An HTTP failure throws,
   records nothing and retries on the next run.
-- **Store.** One row in `t3_usage` (`make db-push` creates it): every day of tool shares plus the model shares of the newest day.
+- **Store.** One row in `t3_usage`: every day of tool shares plus the model shares of the newest day. Table `t3_model_day` (unique on
+  day, model, harness; `make db-push` creates both) keeps the model shares of every day: the usage file lists 30 days, so the first run
+  backfills them and each accepted run upserts all of them (a day the site corrected is revised); a rejected answer writes nothing.
+  Days the file no longer lists stay.
 - **Response.** `fetchedAt`, `days` (day, claude, codex, antigravity, estimated), `modelsDay`, `models` (published name, `harness`,
   `share` = turns per 100,000 that day / 100,000, `modelId` through `createIdResolver`, the Claude harness also tried with a
   `claude-` prefix; null for buckets such as "Other models" and for names the catalog lacks), sorted by share. A name appears once per
-  harness. 503 until the first accepted fetch.
+  harness. `modelDays`: the same entries for every stored day, oldest first. 503 until the first accepted fetch.
 
 ## Efficiency feed (`GET /api/efficiency`)
 

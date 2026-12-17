@@ -31,11 +31,23 @@ export interface T3ModelShare {
   share: number;
 }
 
-/** What is stored: every published day of tool shares and the model shares of the newest day. */
-export interface T3Snapshot {
+export interface T3ModelDay {
+  day: string;
+  /** Sorted by share, descending. */
+  models: T3ModelShare[];
+}
+
+/** What the `t3_usage` row keeps: every published day of tool shares and the model shares of the newest day. */
+export interface T3StoredSnapshot {
   days: T3ToolDay[];
   modelsDay: string;
   models: T3ModelShare[];
+}
+
+/** An accepted answer: the stored snapshot plus the model shares of every published day (own table). */
+export interface T3Snapshot extends T3StoredSnapshot {
+  /** Oldest first. */
+  modelDays: T3ModelDay[];
 }
 
 export type T3Parse = { ok: true; snapshot: T3Snapshot } | { ok: false; reason: string };
@@ -67,7 +79,9 @@ function parseBalance(raw: unknown): { days: T3ToolDay[] } | string {
   return { days };
 }
 
-function parseUsage(raw: unknown): { modelsDay: string; models: T3ModelShare[] } | string {
+function parseUsage(
+  raw: unknown,
+): { modelsDay: string; models: T3ModelShare[]; modelDays: T3ModelDay[] } | string {
   if (!isRecord(raw)) return "usage file is not an object";
   if (raw["schemaVersion"] !== USAGE_SCHEMA_VERSION) {
     return `usage schemaVersion ${String(raw["schemaVersion"])}, expected ${USAGE_SCHEMA_VERSION}`;
@@ -87,12 +101,18 @@ function parseUsage(raw: unknown): { modelsDay: string; models: T3ModelShare[] }
     }
     parsed.push({ day, harness, model, turns });
   }
-  const modelsDay = parsed.reduce((newest, r) => (r.day > newest ? r.day : newest), "");
-  const models = parsed
-    .filter((r) => r.day === modelsDay)
-    .map((r) => ({ model: r.model, harness: r.harness, share: r.turns / TURNS_PER_UNIT }))
-    .sort((a, b) => b.share - a.share);
-  return { modelsDay, models };
+  const byDay = new Map<string, T3ModelShare[]>();
+  for (const r of parsed) {
+    const shares = byDay.get(r.day) ?? [];
+    shares.push({ model: r.model, harness: r.harness, share: r.turns / TURNS_PER_UNIT });
+    byDay.set(r.day, shares);
+  }
+  const modelDays = [...byDay.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([day, models]) => ({ day, models: models.sort((a, b) => b.share - a.share) }));
+  const newest = modelDays[modelDays.length - 1];
+  if (!newest) return "usage file has no model rows";
+  return { modelsDay: newest.day, models: newest.models, modelDays };
 }
 
 /** Parses both files; any change of version, key or row shape is a rejection with its reason. */
@@ -114,7 +134,7 @@ export function isT3Due(now: Date, checkedAt: string | null): boolean {
 export interface T3Store {
   /** `checked_at` of the stored row, null when nothing is stored yet. */
   readCheckedAt: () => Promise<string | null>;
-  /** An accepted answer: replaces the snapshot. */
+  /** An accepted answer: replaces the snapshot and upserts every day's model shares. */
   saveSnapshot: (snapshot: T3Snapshot, at: string) => Promise<void>;
   /** A rejected answer: the last good snapshot stays, only the attempt is recorded. */
   markChecked: (at: string) => Promise<void>;

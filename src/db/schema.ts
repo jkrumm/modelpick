@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // SQLite has no native enum type — Drizzle emits a CHECK constraint from the
 // `enum` option and surfaces the union on the inferred type. The value tuples
@@ -187,6 +187,22 @@ export const t3Usage = sqliteTable("t3_usage", {
   checked_at: text("checked_at").notNull(),
   payload: text("payload"),
 });
+
+// ── T3 Code model shares per day ─────────────────────────────────────────────
+// One row per published day, model name and harness: the history the single `t3_usage` row cannot hold.
+// Upserted on every accepted answer (the usage file lists 30 days, so the first run backfills them and
+// a later run revises a day the site corrected); a rejected answer writes nothing. `share` is turns per
+// 100,000 that day / 100,000, the same unit as `T3ModelShare`.
+export const t3ModelDay = sqliteTable(
+  "t3_model_day",
+  {
+    day: text("day").notNull(),
+    model: text("model").notNull(),
+    harness: text("harness").notNull(),
+    share: real("share").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.model, t.harness] })],
+);
 
 // ── Audio demos (TTS/STT, curated by admin) ──────────────────────────────────
 

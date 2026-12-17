@@ -141,7 +141,7 @@ Listed ≠ callable: `make probe` proves access. How `make models` syncs the IU 
   (`make refresh-check` shows the last exit). A collector that fails or returns 0 rows is a
   *degraded source*: siblings still persist, the run exits 1. **Green tests ≠ working
   pipeline — run the changed pipeline live.**
-- T3 Code usage shares (slopalytics.com files, once a day after 03:00 UTC) feed `GET /api/usage/t3`; detail and schema guard in `docs/pipelines.md`. Run `make db-push` once for its `t3_usage` table.
+- T3 Code usage shares (slopalytics.com files, once a day after 03:00 UTC) feed `GET /api/usage/t3`; detail and schema guard in `docs/pipelines.md`. Run `make db-push` once for its `t3_usage` and `t3_model_day` tables.
 - Collectors: models.dev (list prices; preferred), OpenRouter, ArtificialAnalysis (+ speech lists),
   Epoch AI, LMArena (writing scores Arena only). Per-source detail in `docs/pipelines.md`.
 - `snapshot-commit.ts` commits only the regenerated `epoch-benchmarks.ts`, `iu-catalog.ts`

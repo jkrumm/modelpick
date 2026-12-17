@@ -9,6 +9,7 @@ import {
   parseT3Usage,
   type T3Snapshot,
   type T3Store,
+  type T3StoredSnapshot,
 } from "../server/collectors/t3usage.js";
 import { createT3Store, loadT3Usage, modelIdOf, toT3Response } from "../server/usage/t3.js";
 import * as schema from "../db/schema.js";
@@ -38,6 +39,10 @@ describe("parseT3Usage", () => {
     expect(r.snapshot.modelsDay).toBe("2026-12-14");
     expect(r.snapshot.models).toHaveLength(30);
     expect(r.snapshot.models[0]).toEqual({ model: "Opus 5.5", harness: "claudeAgent", share: 0.39443 });
+    expect(r.snapshot.modelDays).toHaveLength(30);
+    expect(r.snapshot.modelDays.at(-1)).toEqual({ day: "2026-12-14", models: r.snapshot.models });
+    const days = r.snapshot.modelDays.map((d) => d.day);
+    expect(days).toEqual([...days].sort());
     const shares = r.snapshot.models.map((m) => m.share);
     expect(shares).toEqual([...shares].sort((a, b) => b - a));
   });
@@ -81,10 +86,13 @@ describe("model mapping", () => {
   it("builds the response with ids on the sorted models", () => {
     const r = parseT3Usage(usage(), balance());
     if (!r.ok) throw new Error(r.reason);
-    const body = toT3Response("2026-12-16T03:10:00.000Z", r.snapshot, resolve);
+    const stored: T3StoredSnapshot = { days: r.snapshot.days, modelsDay: r.snapshot.modelsDay, models: r.snapshot.models };
+    const body = toT3Response("2026-12-16T03:10:00.000Z", stored, r.snapshot.modelDays, resolve);
     expect(body.fetchedAt).toBe("2026-12-16T03:10:00.000Z");
     expect(body.days).toHaveLength(30);
     expect(body.models[0]).toMatchObject({ model: "Opus 5.5", modelId: "claude-opus-5-5" });
+    expect(body.modelDays).toHaveLength(30);
+    expect(body.modelDays.at(-1)?.models[0]).toMatchObject({ model: "Opus 5.5", modelId: "claude-opus-5-5" });
   });
 });
 
@@ -94,12 +102,37 @@ describe("createT3Store", () => {
     await client.execute(
       "create table t3_usage (id integer primary key, fetched_at text, checked_at text not null, payload text)",
     );
+    await client.execute(
+      "create table t3_model_day (day text not null, model text not null, harness text not null, share real not null, primary key (day, model, harness))",
+    );
     return drizzle(client, { schema });
   };
   const snapshot: T3Snapshot = {
     days: [{ day: "2026-12-14", claude: 0.5, codex: 0.3, antigravity: 0.2, estimated: 0 }],
     modelsDay: "2026-12-14",
     models: [{ model: "Opus 5.5", harness: "claudeAgent", share: 0.4 }],
+    modelDays: [
+      { day: "2026-12-13", models: [{ model: "Opus 5.5", harness: "claudeAgent", share: 0.3 }] },
+      { day: "2026-12-14", models: [{ model: "Opus 5.5", harness: "claudeAgent", share: 0.4 }] },
+    ],
+  };
+  const nextDay: T3Snapshot = {
+    ...snapshot,
+    modelsDay: "2026-12-15",
+    models: [
+      { model: "Opus 5.5", harness: "claudeAgent", share: 0.45 },
+      { model: "GPT-6.3 Astra", harness: "codex", share: 0.2 },
+    ],
+    modelDays: [
+      { day: "2026-12-14", models: [{ model: "Opus 5.5", harness: "claudeAgent", share: 0.41 }] },
+      {
+        day: "2026-12-15",
+        models: [
+          { model: "Opus 5.5", harness: "claudeAgent", share: 0.45 },
+          { model: "GPT-6.3 Astra", harness: "codex", share: 0.2 },
+        ],
+      },
+    ],
   };
 
   it("records a rejected first answer as an attempt without a snapshot", async () => {
@@ -120,6 +153,31 @@ describe("createT3Store", () => {
     expect(body).toMatchObject({ fetchedAt: "2026-12-15T05:00:00.000Z", modelsDay: "2026-12-14" });
     expect(body?.models[0]).toMatchObject({ model: "Opus 5.5", modelId: "claude-opus-5-5" });
     expect(await store.readCheckedAt()).toBe("2026-12-16T05:00:00.000Z");
+  });
+
+  it("holds two days in modelDays after two runs on different days, revising a republished day", async () => {
+    const db = await memoryDb();
+    const store = createT3Store(db);
+    await store.saveSnapshot(snapshot, "2026-12-15T05:00:00.000Z");
+    expect((await loadT3Usage(resolve, db))?.modelDays.map((d) => d.day)).toEqual(["2026-12-13", "2026-12-14"]);
+    await store.saveSnapshot(nextDay, "2026-12-16T05:00:00.000Z");
+    const body = await loadT3Usage(resolve, db);
+    expect(body?.modelDays.map((d) => d.day)).toEqual(["2026-12-13", "2026-12-14", "2026-12-15"]);
+    expect(body?.modelDays[1]?.models).toEqual([
+      { model: "Opus 5.5", harness: "claudeAgent", share: 0.41, modelId: "claude-opus-5-5" },
+    ]);
+    expect(body?.modelDays[2]?.models.map((m) => m.modelId)).toEqual(["claude-opus-5-5", "gpt-6.3-astra"]);
+    expect(body?.models).toHaveLength(2);
+  });
+
+  it("writes no model day on a rejected attempt", async () => {
+    const db = await memoryDb();
+    const store = createT3Store(db);
+    await store.markChecked("2026-12-16T05:00:00.000Z");
+    expect(await db.select().from(schema.t3ModelDay)).toHaveLength(0);
+    await store.saveSnapshot(snapshot, "2026-12-15T05:00:00.000Z");
+    await store.markChecked("2026-12-16T05:00:00.000Z");
+    expect(await db.select().from(schema.t3ModelDay)).toHaveLength(2);
   });
 });
 
