@@ -178,7 +178,7 @@ export const releaseAlert = sqliteTable("release_alert", {
 
 // ── T3 Code usage shares (slopalytics.com, one row) ──────────────────────────
 // Single-row table (id = 1): the last good parse of the two published files. `fetched_at` and `payload`
-// (the JSON of `T3Snapshot`, collectors/t3usage.ts) move only on an accepted answer and are null while
+// (the JSON of `T3StoredSnapshot`, collectors/t3usage.ts; the per-day model shares live in `t3_model_day`) move only on an accepted answer and are null while
 // only a rejected answer was seen; `checked_at` moves on every attempt that got an answer, so one
 // request per file per day holds.
 export const t3Usage = sqliteTable("t3_usage", {
@@ -190,8 +190,8 @@ export const t3Usage = sqliteTable("t3_usage", {
 
 // ── T3 Code model shares per day ─────────────────────────────────────────────
 // One row per published day, model name and harness: the history the single `t3_usage` row cannot hold.
-// Upserted on every accepted answer (the usage file lists 30 days, so the first run backfills them and
-// a later run revises a day the site corrected); a rejected answer writes nothing. `share` is turns per
+// Written on every accepted answer: each listed day is replaced as a whole (the usage file lists 30 days,
+// so the first run backfills them and a later run revises a day the site corrected, dropped rows included); a rejected answer writes nothing. `share` is turns per
 // 100,000 that day / 100,000, the same unit as `T3ModelShare`.
 export const t3ModelDay = sqliteTable(
   "t3_model_day",

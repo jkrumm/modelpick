@@ -57,6 +57,12 @@ describe("parseT3Usage", () => {
     expect(parseT3Usage(rest, balance())).toEqual({ ok: false, reason: "usage file lacks completed" });
   });
 
+  it("rejects a repeated day, harness and model", () => {
+    const row = { day: "2026-12-14", harness: "codex", model: "X", turns: 7 };
+    const r = parseT3Usage({ ...usage(), models: [row, row] }, balance());
+    expect(r).toEqual({ ok: false, reason: "usage model row of 2026-12-14 repeats codex / X" });
+  });
+
   it("rejects a malformed model row", () => {
     const bad = { ...usage(), models: [{ day: "2026-12-14", harness: "codex", model: "X", turns: "7" }] };
     const r = parseT3Usage(bad, balance());
@@ -168,6 +174,18 @@ describe("createT3Store", () => {
     ]);
     expect(body?.modelDays[2]?.models.map((m) => m.modelId)).toEqual(["claude-opus-5-5", "gpt-6.3-astra"]);
     expect(body?.models).toHaveLength(2);
+  });
+
+  it("drops a row the site removed from a republished day", async () => {
+    const db = await memoryDb();
+    const store = createT3Store(db);
+    const two = { day: "2026-12-14", models: [
+      { model: "Opus 5.5", harness: "claudeAgent", share: 0.4 },
+      { model: "GPT-6.3 Astra", harness: "codex", share: 0.2 },
+    ] };
+    await store.saveSnapshot({ ...snapshot, modelDays: [two] }, "2026-12-15T05:00:00.000Z");
+    await store.saveSnapshot({ ...snapshot, modelDays: [{ ...two, models: two.models.slice(0, 1) }] }, "2026-12-16T05:00:00.000Z");
+    expect((await loadT3Usage(resolve, db))?.modelDays[0]?.models).toHaveLength(1);
   });
 
   it("writes no model day on a rejected attempt", async () => {

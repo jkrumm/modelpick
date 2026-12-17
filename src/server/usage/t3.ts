@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { db as defaultDb } from "../../db/index.js";
 import { t3ModelDay, t3Usage } from "../../db/schema.js";
 import type { IdResolver } from "../collectors/normalize.js";
@@ -43,14 +43,10 @@ export function createT3Store(db: typeof defaultDb = defaultDb): T3Store {
           .insert(t3Usage)
           .values({ id: ROW_ID, fetched_at: at, checked_at: at, payload })
           .onConflictDoUpdate({ target: t3Usage.id, set: { fetched_at: at, checked_at: at, payload } });
+        // Replace each listed day whole: a corrected day also loses the rows the site dropped.
+        await tx.delete(t3ModelDay).where(inArray(t3ModelDay.day, modelDays.map((d) => d.day)));
         for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-          await tx
-            .insert(t3ModelDay)
-            .values(rows.slice(i, i + INSERT_CHUNK))
-            .onConflictDoUpdate({
-              target: [t3ModelDay.day, t3ModelDay.model, t3ModelDay.harness],
-              set: { share: sql`excluded.share` },
-            });
+          await tx.insert(t3ModelDay).values(rows.slice(i, i + INSERT_CHUNK));
         }
       });
     },

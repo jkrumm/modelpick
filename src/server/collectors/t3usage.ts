@@ -92,6 +92,7 @@ function parseUsage(
   if (!Array.isArray(rows) || rows.length === 0) return "usage file has no model rows";
 
   const parsed: { day: string; harness: string; model: string; turns: number }[] = [];
+  const seen = new Set<string>();
   for (const row of rows) {
     if (!isRecord(row)) return "usage model row is not an object";
     const { day, harness, model, turns } = row;
@@ -99,6 +100,9 @@ function parseUsage(
     if (typeof harness !== "string" || typeof model !== "string" || !isNum(turns) || turns < 0) {
       return `usage model row of ${day} is malformed`;
     }
+    const key = `${day}\u0000${harness}\u0000${model}`;
+    if (seen.has(key)) return `usage model row of ${day} repeats ${harness} / ${model}`;
+    seen.add(key);
     parsed.push({ day, harness, model, turns });
   }
   const byDay = new Map<string, T3ModelShare[]>();

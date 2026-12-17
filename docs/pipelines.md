@@ -225,7 +225,7 @@ Only shares are published, never absolute counts. Private use, no attribution sh
   records nothing and retries on the next run.
 - **Store.** One row in `t3_usage`: every day of tool shares plus the model shares of the newest day. Table `t3_model_day` (unique on
   day, model, harness; `make db-push` creates both) keeps the model shares of every day: the usage file lists 30 days, so the first run
-  backfills them and each accepted run upserts all of them (a day the site corrected is revised); a rejected answer writes nothing.
+  backfills them and each accepted run replaces all of them whole (a day the site corrected is revised, rows it dropped included; a repeated day, harness and model rejects the answer); a rejected answer writes nothing.
   Days the file no longer lists stay.
 - **Response.** `fetchedAt`, `days` (day, claude, codex, antigravity, estimated), `modelsDay`, `models` (published name, `harness`,
   `share` = turns per 100,000 that day / 100,000, `modelId` through `createIdResolver`, the Claude harness also tried with a
