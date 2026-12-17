@@ -521,6 +521,28 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "deepseek-v4.1-flash-1214",
+    "provider": "deepseek",
+    "family": null,
+    "modality": "llm",
+    "display_name": "DeepSeek V4.1 Flash 1214",
+    "context_window": 1000000,
+    "iu_listed": true,
+    "owned_by": "Requesty-Global",
+    "legs": "openai"
+  },
+  {
+    "id": "deepseek-v4.1-flash-1214-eu",
+    "provider": "deepseek",
+    "family": null,
+    "modality": "llm",
+    "display_name": "DeepSeek V4.1 Flash 1214 (EU)",
+    "context_window": 1000000,
+    "iu_listed": true,
+    "owned_by": "Requesty-EU",
+    "legs": "openai"
+  },
+  {
     "id": "deepseek-v4.1-flash-eu",
     "provider": "deepseek",
     "family": null,
@@ -1146,6 +1168,28 @@ export const IU_CATALOG: ModelInsert[] = [
     "iu_listed": true,
     "owned_by": "google",
     "legs": "openai,gemini"
+  },
+  {
+    "id": "gemini-live-1",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-live-1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai"
+  },
+  {
+    "id": "gemini-live-duplex-1",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-live-duplex-1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai"
   },
   {
     "id": "gemini-nano-banana-2.1",
