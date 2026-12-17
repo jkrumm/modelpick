@@ -858,6 +858,15 @@ export const EPOCH_BENCHMARKS: EpochBenchmark[] = [
     "score_ceiling": 1,
     "release_date": "2026-10-14",
     "superseded_by": null
+  },
+  {
+    "benchmark": "MazeBench",
+    "metric": "mazebench_external",
+    "in_eci": true,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-09-04",
+    "superseded_by": null
   }
 ];
 
