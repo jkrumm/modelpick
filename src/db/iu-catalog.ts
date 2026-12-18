@@ -2068,7 +2068,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "GPT-6.3 Astra",
     "context_window": 1050000,
     "iu_listed": true,
-    "owned_by": "OpenAI Vendor Group Key",
+    "owned_by": "OpenAI Vendor Group Key,IU AI Middleware Sweden Central Global Sink,IU GDPR Sink Sweden,AWS Runtime Chat global us-east-1,AWS Runtime Chat global us-west-2",
     "legs": "openai"
   },
   {
@@ -2704,6 +2704,50 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "llm",
     "display_name": "ministral-8b-latest",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
+    "id": "mistral-5-0-flash",
+    "provider": "mistral",
+    "family": null,
+    "modality": "llm",
+    "display_name": "mistral-5-0-flash",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
+    "id": "mistral-5-0-nano",
+    "provider": "mistral",
+    "family": null,
+    "modality": "llm",
+    "display_name": "mistral-5-0-nano",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
+    "id": "mistral-5-flash",
+    "provider": "mistral",
+    "family": null,
+    "modality": "llm",
+    "display_name": "mistral-5-flash",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
+    "id": "mistral-5-nano",
+    "provider": "mistral",
+    "family": null,
+    "modality": "llm",
+    "display_name": "mistral-5-nano",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "mistralai",
