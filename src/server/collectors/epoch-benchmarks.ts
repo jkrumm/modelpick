@@ -171,7 +171,7 @@ export const EPOCH_BENCHMARKS: EpochBenchmark[] = [
     "metric": "arc_agi_external",
     "in_eci": true,
     "random_baseline": 0,
-    "score_ceiling": 1,
+    "score_ceiling": 0.985,
     "release_date": "2019-11-05",
     "superseded_by": null
   },
@@ -423,7 +423,7 @@ export const EPOCH_BENCHMARKS: EpochBenchmark[] = [
     "metric": "arc_agi_2_external",
     "in_eci": true,
     "random_baseline": 0,
-    "score_ceiling": 1,
+    "score_ceiling": 0.985,
     "release_date": "2025-03-24",
     "superseded_by": null
   },
@@ -866,6 +866,15 @@ export const EPOCH_BENCHMARKS: EpochBenchmark[] = [
     "random_baseline": 0,
     "score_ceiling": 1,
     "release_date": "2026-09-04",
+    "superseded_by": null
+  },
+  {
+    "benchmark": "Precision Chess",
+    "metric": null,
+    "in_eci": false,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-12-18",
     "superseded_by": null
   }
 ];
