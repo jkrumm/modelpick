@@ -1027,6 +1027,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai,gemini"
   },
   {
+    "id": "gemini-4-helium",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-4-helium",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai,gemini"
+  },
+  {
     "id": "gemini-4-hydrogen",
     "provider": "google",
     "family": null,
@@ -1164,6 +1175,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "llm",
     "display_name": "gemini-flash-lite-latest",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "google",
+    "legs": "openai,gemini"
+  },
+  {
+    "id": "gemini-helium",
+    "provider": "google",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gemini-helium",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "google",
@@ -2253,6 +2275,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "llm",
     "display_name": "gpt-live-1.1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "system",
+    "legs": "openai"
+  },
+  {
+    "id": "gpt-live-1.2",
+    "provider": "openai",
+    "family": null,
+    "modality": "llm",
+    "display_name": "gpt-live-1.2",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "system",
