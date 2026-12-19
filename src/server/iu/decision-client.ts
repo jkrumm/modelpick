@@ -361,7 +361,7 @@ export interface CallDecisionInput {
   apiKey: string;
   signal?: AbortSignal;
   /** Injectable for tests. */
-  fetchImpl?: typeof fetch;
+  fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
 /** One decision call. Throws `DecisionError` on a non-2xx, a transport failure,

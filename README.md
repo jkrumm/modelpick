@@ -68,7 +68,7 @@ Individual steps: `bun run probe`, `bun run collect`, `bun run alerts`.
 ```bash
 bun run typecheck   # TypeScript
 bun run lint        # linting
-bun run test        # Vitest unit tests
+bun run test        # unit tests (bun test)
 bun run build       # SSR build
 ```
 

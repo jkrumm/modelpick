@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@libsql/client/node";
 import { drizzle } from "drizzle-orm/libsql";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createIdResolver } from "../server/collectors/normalize.js";
 import {
   collectT3Usage,
@@ -214,7 +214,7 @@ describe("isT3Due", () => {
 });
 
 describe("collectT3Usage", () => {
-  const fetchMock = vi.fn<typeof fetch>();
+  const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>();
   vi.stubGlobal("fetch", fetchMock);
 
   let checkedAt: string | null;

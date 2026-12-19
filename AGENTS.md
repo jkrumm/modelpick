@@ -71,8 +71,8 @@ Past verdicts and raw runs: `docs/decisions/` and `docs/experiments/`.
 ## Validate
 
 `make check` is the local gate — typecheck, lint and test, non-zero if any fails, no side
-effects. Individually: `bun run typecheck` (tsr generate + tsc), `bun run lint` (oxlint),
-`bun run test` (vitest), `bun run build` (SSR build). Validate via `/check` before claiming
+effects. Individually: `bun run typecheck` (tsr generate + bun check), `bun run lint` (bun lint),
+`bun run test` (bun test), `bun run format` (bun fmt, not in the gate), `bun run build` (SSR build). Validate via `/check` before claiming
 done.
 
 ## Deploy

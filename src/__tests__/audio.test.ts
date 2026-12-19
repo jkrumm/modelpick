@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { generateTts, generateStt, pcmToWav } from "../server/audio/generate.js";
 
 const fetchMock = vi.fn<typeof fetch>();

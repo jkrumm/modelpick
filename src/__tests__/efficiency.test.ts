@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { collectArtificialAnalysis, toVariantRows } from "../server/collectors/artificialanalysis.js";
 import { loadAgwRoutes, parseAgwRoutes, resetAgwRoutesCache } from "../server/efficiency/agw-routes.js";
 import { buildEfficiency } from "../server/efficiency/build.js";
@@ -418,7 +418,7 @@ describe("epoch rows lookup", () => {
     const cursor = CODING_BENCHMARKS.find((b) => b.benchmark === "cursorbench")!;
     const stem = EPOCH_EXTRA_FILES.find((f) => f.file === "cursorbench_external.csv")!;
     expect(cursor.metric).toBe("cursorbench_external");
-    expect(stem.extras?.map((e) => `cursorbench_external_${e.metricSuffix}`)).toEqual([cursor.costMetric, cursor.tokensMetric, `cursorbench_external_steps_per_task`]);
+    expect(stem.extras?.map((e) => `cursorbench_external_${e.metricSuffix}`)).toEqual([cursor.costMetric!, cursor.tokensMetric!, `cursorbench_external_steps_per_task`]);
     expect(EPOCH_EXTRA_FILES.some((f) => f.file === "swe_bench_verified.csv")).toBe(true);
     expect(CODING_BENCHMARKS.some((b) => b.metric === "swe_bench_verified")).toBe(true);
   });

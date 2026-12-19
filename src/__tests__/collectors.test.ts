@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { parquetReadObjects } from "hyparquet";
 import { compareVersions, createIdResolver, versionOf } from "../server/collectors/normalize.js";
 import { collectOpenRouter } from "../server/collectors/openrouter.js";
@@ -37,7 +37,7 @@ const resolve = createIdResolver([
   "gemini-3.8-flash",
 ]);
 
-const fetchMock = vi.fn<typeof fetch>();
+const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>();
 vi.stubGlobal("fetch", fetchMock);
 
 beforeEach(() => {

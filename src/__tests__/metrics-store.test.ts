@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { insertMetrics } from "../server/metrics-store.js";
 import type { NormalizedMetric } from "../server/collectors/normalize.js";
 

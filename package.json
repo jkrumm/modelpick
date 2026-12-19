@@ -3,16 +3,17 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "npx kill-port 7727 && scripts/with-keys vite dev",
     "build": "vite build",
     "start": "scripts/with-keys node --import ./scripts/exit-guard.mjs .output/server/index.mjs",
-    "typecheck": "tsr generate && tsc --noEmit",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint --fix .",
-    "format": "oxfmt 'src/**' --write",
-    "format:check": "oxfmt 'src/**' --check",
-    "test": "vitest run",
+    "typecheck": "tsr generate && bun check --no-script",
+    "lint": "bun lint --no-script .",
+    "lint:fix": "bun lint --no-script --fix .",
+    "format": "bun fmt --no-script 'src/**'",
+    "format:check": "bun fmt --no-script --check 'src/**'",
+    "test": "bun test",
     "db:push": "drizzle-kit push",
     "db:seed": "bun run scripts/seed-run.ts",
     "models": "scripts/with-keys bun run scripts/sync-catalog.ts",
@@ -43,16 +44,14 @@
   },
   "devDependencies": {
     "@tanstack/router-cli": "^1.168.0",
+    "@types/bun": "1.5.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "drizzle-kit": "^0.31.11",
     "nitro": "^3.0.261103-rc",
-    "oxfmt": "^0.78.0",
-    "oxlint": "^1.93.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.2"
+    "vite": "^8.3.8"
   }
 }

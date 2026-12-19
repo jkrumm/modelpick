@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "bun:test";
 import {
   buildDecisionRequest,
   callDecision,
@@ -6,8 +6,11 @@ import {
   parseDecisionsResponse,
   parseSystemoneResponse,
   routeFor,
+  type CallDecisionInput,
   type DecisionQuestion,
 } from "../server/iu/decision-client.js";
+
+type FetchImpl = NonNullable<CallDecisionInput["fetchImpl"]>;
 
 const QUESTIONS: Record<string, DecisionQuestion> = {
   kind: {
@@ -355,7 +358,7 @@ describe("callDecision", () => {
   };
 
   it("posts systemone to the decisions base and returns the parsed result", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(
+    const fetchImpl = vi.fn<FetchImpl>(
       async () => new Response(answered(), { status: 200 }),
     );
     const r = await callDecision({ ...base, modelId: "clef", fetchImpl });
@@ -366,7 +369,7 @@ describe("callDecision", () => {
   });
 
   it("posts Luna's entry to the openai base", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(
+    const fetchImpl = vi.fn<FetchImpl>(
       async () => new Response(DECISIONS_ENVELOPE, { status: 200 }),
     );
     await callDecision({ ...base, modelId: "gpt-6-luna:decisions", fetchImpl });
@@ -376,7 +379,7 @@ describe("callDecision", () => {
   });
 
   it("throws a DecisionError carrying the status on a non-2xx", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(
+    const fetchImpl = vi.fn<FetchImpl>(
       async () => new Response("rate limited", { status: 429 }),
     );
     await expect(callDecision({ ...base, modelId: "clef", fetchImpl })).rejects.toMatchObject({
@@ -386,7 +389,7 @@ describe("callDecision", () => {
   });
 
   it("throws when the model answers fewer questions than were asked", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(
+    const fetchImpl = vi.fn<FetchImpl>(
       async () => new Response(JEV_ENVELOPE, { status: 200 }),
     );
     await expect(

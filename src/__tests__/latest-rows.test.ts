@@ -1,6 +1,6 @@
 import { createClient, type Client } from "@libsql/client/node";
 import { drizzle } from "drizzle-orm/libsql";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { getLatestEpochRows, getLatestProbes } from "../db/queries.js";
 import * as schema from "../db/schema.js";
 

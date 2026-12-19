@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "bun:test";
 import { parseResidency, IuFetchError, iuFetch, gatewayChat } from "../server/iu/client.js";
 import { classifyProbe, isAccessible } from "../server/iu/classify.js";
 import { probeModel, findCaseDuplicatePairs, planTableReconciliation } from "../server/iu/probe.js";
