@@ -280,10 +280,13 @@ Gemini 3.8 traps: a `Style: text` prefix (the 3.1 convention) is **read aloud**;
 `speechConfig.speechMetadata` is an unknown field on the IU route; inline `[friendly]`-style
 tags work. Gemini 3.8 also does 2-speaker synthesis in one request (`multiSpeakerVoiceConfig`).
 
-**Realtime speech-to-speech is not reachable on the IU key:** every `gpt-realtime*` / `gpt-live*`
-id is `not_routed`, the Gemini Live ids 400 on `generateContent`, and the Live WebSocket
-(`BidiGenerateContent`) does not upgrade on any `/gemini/...` path. Voice agents stay a cascade
-(STT → LLM → streaming TTS), which is what Hermes already runs.
+**Realtime speech-to-speech over IU, scoped to what the agent-workflows spike tested (2026-12-19):** the
+Realtime WebRTC control connects through the gateway. `POST /openai/v1/realtime/calls` with `gpt-realtime-2.1`
+returns 201, ICE connects and `session.created` arrives; media goes directly to the provider, not through IU or
+the gateway. No conversation was tested (no speech sent, no response requested). The Live API is not usable:
+`gpt-live-1.2` is refused at session creation and IU refuses every WebSocket upgrade (503). The Gemini Live ids
+400 on `generateContent`, and the Live WebSocket (`BidiGenerateContent`) does not upgrade on any `/gemini/...`
+path. Voice agents stay a cascade (STT → LLM → streaming TTS), which is what Hermes already runs.
 
 **Open:** the blind listening verdict (samples kept outside the repo), then whether chat moves to
 streaming `gemini-3.8-flash-lite-tts` and briefings/podcasts to `gemini-3.8-flash-tts`.
