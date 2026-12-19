@@ -3,7 +3,7 @@ import { parseResidency, IuFetchError, iuFetch, gatewayChat } from "../server/iu
 import { classifyProbe, isAccessible } from "../server/iu/classify.js";
 import { probeModel, findCaseDuplicatePairs, planTableReconciliation } from "../server/iu/probe.js";
 
-// Replace global fetch with a Vitest mock
+// Replace global fetch with a mock
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
 
