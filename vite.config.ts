@@ -23,7 +23,12 @@ export default defineConfig({
       srcDirectory: 'src',
     }),
     viteReact(),
-    // Dev server only: the factory's marks listener, path unchanged. Vite's `server.proxy` sits behind Nitro's dev middleware, so the pass-through lives here.
-    nitro({ devProxy: { '/marks/**': 'http://127.0.0.1:7796' } }),
+    // The factory's marks listener (loopback :7796), path unchanged. devProxy covers the dev server;
+    // routeRules covers the built listener (LaunchAgent), where devProxy does nothing. Vite's `server.proxy`
+    // sits behind Nitro's dev middleware, so the pass-through lives here.
+    nitro({
+      devProxy: { '/marks/**': 'http://127.0.0.1:7796' },
+      routeRules: { '/marks/**': { proxy: 'http://127.0.0.1:7796/marks/**' } },
+    }),
   ],
 })
