@@ -86,6 +86,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         </MantineProvider>
         {import.meta.env.DEV && <TanStackRouterDevtools position="bottom-right" />}
         <Scripts />
+        {import.meta.env.DEV && <script src="/marks/toolbar.js" data-repo="modelpick" />}
       </body>
     </html>
   );
