@@ -268,6 +268,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai,anthropic"
   },
   {
+    "id": "claude-opus-5-6",
+    "provider": "anthropic",
+    "family": null,
+    "modality": "llm",
+    "display_name": "claude-opus-5-6",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "Anthropic API OpenAI direct",
+    "legs": "openai,anthropic"
+  },
+  {
     "id": "claude-sonnet-4-0",
     "provider": "anthropic",
     "family": null,
@@ -320,6 +331,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "context_window": 1000000,
     "iu_listed": true,
     "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
+    "legs": "openai,anthropic"
+  },
+  {
+    "id": "claude-sonnet-5-6",
+    "provider": "anthropic",
+    "family": null,
+    "modality": "llm",
+    "display_name": "claude-sonnet-5-6",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "Anthropic API OpenAI direct",
     "legs": "openai,anthropic"
   },
   {
@@ -3634,6 +3656,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "voxtral-mini-transcribe-3-1",
+    "provider": "mistral",
+    "family": null,
+    "modality": "stt",
+    "display_name": "voxtral-mini-transcribe-3-1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
     "id": "voxtral-mini-transcribe-realtime-2602",
     "provider": "mistral",
     "family": null,
@@ -3667,6 +3700,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "voxtral-mini-transcribe-realtime-3-1",
+    "provider": "mistral",
+    "family": null,
+    "modality": "stt",
+    "display_name": "voxtral-mini-transcribe-realtime-3-1",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
     "id": "voxtral-mini-tts-2603",
     "provider": "mistral",
     "family": null,
@@ -3694,6 +3738,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "tts",
     "display_name": "voxtral-mini-tts-3-0",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
+    "id": "voxtral-mini-tts-3-1",
+    "provider": "mistral",
+    "family": null,
+    "modality": "tts",
+    "display_name": "voxtral-mini-tts-3-1",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "mistralai",
@@ -3749,6 +3804,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "family": null,
     "modality": "stt",
     "display_name": "voxtral-small-transcribe-3-0",
+    "context_window": null,
+    "iu_listed": true,
+    "owned_by": "mistralai",
+    "legs": "openai"
+  },
+  {
+    "id": "voxtral-small-transcribe-3-1",
+    "provider": "mistral",
+    "family": null,
+    "modality": "stt",
+    "display_name": "voxtral-small-transcribe-3-1",
     "context_window": null,
     "iu_listed": true,
     "owned_by": "mistralai",
