@@ -193,5 +193,5 @@ A live probe (`make probe`, the latency script) measures whether a route answers
 
 ## 5. The current picks
 
-Not restated here: the live config is `agw routes`, rendered next to the efficiency data at Argo
+The newest change: [`decisions/claude-5-6.md`](decisions/claude-5-6.md). Not restated here: the live config is `agw routes`, rendered next to the efficiency data at Argo
 `/models`. Each decision record carries the evidence for its pick.

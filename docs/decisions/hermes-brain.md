@@ -1,6 +1,9 @@
 # Hermes Brain — Sonnet → Kimi-K2.6 → DeepSeek-V4-Pro → DeepSeek-V4-Flash → gpt-5.6-luna
 
-> **Current verdict (2026-09-13):** brain, delegation and compression run
+> **Current verdict (2026-12-21):** every Hermes lane runs `claude-haiku-5-5` (brain at `high`, since 2026-11-04; live: `agw routes`,
+> `hermes.*`). Why not Sonnet 5.6: [claude-5-6.md](./claude-5-6.md) §Why Haiku stays where it is. The rest of this block is history.
+>
+> **Earlier verdict (2026-09-13):** brain, delegation and compression run
 > **`deepseek-v4.1-flash`** at `reasoning_effort: high` on `chat_completions`; fallback is
 > `gpt-5.6-luna`. An owner decision for capability over cost — see §2026-09-13, and its
 > same-day correction: V4.1 does cache (92–96% live), so a real thread costs ~2× Luna, not 14.9×.

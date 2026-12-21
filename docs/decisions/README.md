@@ -55,9 +55,10 @@ Where the running config lives: the agent-workflows route table (`agw routes`, s
 `/models`) answers *which slot runs it today*; this repo does not hold it. One line per record
 below — filename, the question it answers, its current verdict clause:
 
+- [claude-5-6.md](./claude-5-6.md) — which seats moved to Sonnet 5.6 and Opus 5.6 → the Sonnet and Opus seats, mostly one
+  effort step lower; Haiku 5.5 keeps the cheap lanes on measured cost.
 - [hermes-brain.md](./hermes-brain.md) — which model runs the Hermes personal-data brain →
-  `deepseek-v4.1-flash` at `reasoning_effort: high`, an owner decision for capability over the
-  measured caching cost.
+  `claude-haiku-5-5` at `high`; the record is mostly the history before it.
 - [fast-model.md](./fast-model.md) — the `fast` category pick → `deepseek-v4.1-flash` (owner
   decision, 2026-09-13); the recommender still names `gpt-5.6-luna`.
 - [claude-code-model.md](./claude-code-model.md) — which model drives Claude Code on the IU
