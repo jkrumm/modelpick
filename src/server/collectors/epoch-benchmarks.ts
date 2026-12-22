@@ -860,6 +860,42 @@ export const EPOCH_BENCHMARKS: EpochBenchmark[] = [
     "superseded_by": null
   },
   {
+    "benchmark": "SpireClimb learning (Slay the Spire 1, Ascension 20 Heart, Defect, text harness, cold baseline)",
+    "metric": null,
+    "in_eci": false,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-10-14",
+    "superseded_by": null
+  },
+  {
+    "benchmark": "SpireClimb learning (Slay the Spire 1, Ascension 20 Heart, Defect, text harness, marathon)",
+    "metric": null,
+    "in_eci": false,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-10-14",
+    "superseded_by": null
+  },
+  {
+    "benchmark": "SpireClimb learning (Slay the Spire 2, Ascension 10, Necrobinder, text harness, cold baseline)",
+    "metric": null,
+    "in_eci": false,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-10-14",
+    "superseded_by": null
+  },
+  {
+    "benchmark": "SpireClimb learning (Slay the Spire 2, Ascension 10, Necrobinder, text harness, marathon)",
+    "metric": null,
+    "in_eci": false,
+    "random_baseline": 0,
+    "score_ceiling": 1,
+    "release_date": "2026-10-14",
+    "superseded_by": null
+  },
+  {
     "benchmark": "MazeBench",
     "metric": "mazebench_external",
     "in_eci": true,
