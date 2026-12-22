@@ -1,9 +1,10 @@
 # Claude 5.6 — which seats moved, and where Haiku stays
 
-> **Current verdict (2026-12-22):** the `sonnet` and `opus` seats run 5.6, one effort step lower where they ran `high`. The Hermes brain
+> **Current verdict (2026-12-22):** the `sonnet` and `opus` seats run 5.6 and **no seat runs Sonnet above `medium`**: past
+> that, Opus 5.6 `low` is stronger at a similar cost. Opus seats run `medium`, not `high`. The Hermes brain
 > moved from Haiku 5.5 `high` to Sonnet 5.6 `low` (owner). Haiku keeps the other cheap lanes: on our own traffic Sonnet costs 7 to 20
 > times as much for the same tokens.
-> **Re-open when:** the first coding scores for 5.6 arrive (Epoch: CursorBench, SciCode); a week of `factory read seats` shows the
+> **Re-open when:** the Opus weight on the 5.6 Max window is known (`make window-fit`); a week of `factory read seats` shows the
 > `lead` row's first-pass rate under 97 %; or a Haiku 5.6 ships.
 > **Status of this record:** current. The index figures are from release day and have no speed or coding score yet.
 
@@ -28,18 +29,51 @@ Breaking for callers (probed through the gateway the same day):
 | Seat | Before | Now | Lives in |
 |-|-|-|-|
 | agw `HARD` (judges, prose, podcast, plan steward) | Sonnet 5.5 medium | Sonnet 5.6 medium | agent-workflows `packages/routes` |
+| agw plan steward, telemetry review, throughput judge (`EXPERT`) | Sonnet 5.5 high | Opus 5.6 low (2026-12-22) | same |
 | agw `FAST`, `EASY`, `QUICK` | Haiku 5.5 | unchanged | same |
 | agw eval labeller and judge | Sonnet 5.5 medium | unchanged, pinned: a new model would move the ground truth | same |
 | factory `lead`, `member-basalt-maintainer` | sonnet high | sonnet medium | software-factory `config/roles.json` |
 | factory `member-queue-manager` | opus high | opus medium | same |
-| factory `strong` | opus high | unchanged | same |
+| factory `strong` (planning sessions, move-ups) | opus high | opus medium (2026-12-22) | same |
 | factory `light` | haiku high | unchanged | same |
 | `implementer` (Claude Code agent and factory role) | haiku high | sonnet low | dotfiles `agents/`, software-factory |
 | `cs`, bare `claude --model sonnet`, `rd work` | sonnet high | sonnet medium | dotfiles `config/claude-effort.json` |
-| review, tier deep | sonnet high | unchanged: the check on leads that now think less | agent-workflows `review/route.ts` |
+| review, tier deep | sonnet high | sonnet medium (2026-12-22) | agent-workflows `review/route.ts` |
+| `general-purpose` agent | haiku high, raised by the caller to Sonnet or Opus at `high` | sonnet medium (2026-12-22) | dotfiles `agents/` |
+| a session without an effort flag | high | medium (2026-12-22) | dotfiles `config/settings.template.json` |
 | Hermes brain, Iris preset Standard | Haiku 5.5 high | Sonnet 5.6 low (2026-12-22) | agent-workflows `hermes.brain`, hermes-agent `config.yaml`, iris `.env.mini.tpl` |
-| Iris presets Klug / Gründlich | Sonnet 5.5 medium / high | Sonnet 5.6 medium / high | iris `.env.mini.tpl` |
+| Iris presets Klug / Gründlich | Sonnet 5.5 medium / high | Sonnet 5.6 medium / Opus 5.6 low (2026-12-22) | iris `.env.mini.tpl` |
 | Hermes compression, titles, approval, vision | Haiku 5.5 | unchanged | hermes-agent `config.yaml` |
+
+## Sonnet `high` or Opus `low` (2026-12-22)
+
+FrontierCode 2.0, run by Cognition, costs at list price estimated by Anthropic
+([announcement](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6), [leaderboard](https://cognition.com/frontiercode)):
+
+| Effort | Opus 5.6 | Sonnet 5.6 |
+|-|-|-|
+| low | 56.2 % / $1.28 | 42.1 % / $0.48 |
+| medium | 56.0 % / $1.35 | 46.6 % / $0.59 |
+| high | 55.7 % / $1.82 | 49.5 % / $0.96 |
+| xhigh | 57.6 % / $3.12 | 52.1 % / $1.61 |
+
+- Opus gains nothing in code from more effort; differences this small are noise. Sonnet does gain, but Opus `low` beats every Sonnet level.
+- On ArtificialAnalysis Opus `low` is ahead of Sonnet `high` at the same cost a task.
+- "Token-hungry" is true at high effort only. Anthropic states about 10 % more cost a task than 5.5 at the defaults in Claude Code,
+  because Sonnet 5.6 pulls more into its context. Our leads show the opposite, because they also went from `high` to `medium`.
+- Code review: [CodeRabbit](https://www.coderabbit.ai/blog/claude-opus-sonnet-5-6-code-review) finds 70.3 % of known issues with Sonnet 5.6
+  at `low`, `medium` and `high` alike, and 73.0 % with Opus `low`.
+
+Own numbers, factory leads by first model, Issues since 2026-12-19 (first watch passed or regressed; cost with subagents, closed or quiet for an hour):
+
+| Lead | First watch passed | Cost an Issue | Output tokens an Issue |
+|-|-|-|-|
+| Sonnet 5.5 high | 395 of 405 | $1.89 | 29,500 |
+| Sonnet 5.6 medium | 70 of 73 | $1.57 | 21,600 |
+
+So the lead stays on Sonnet `medium`. Opus `low` would cost about twice as much an Issue at list price, for a row that already passes.
+On the Max window the gap is smaller: the one account with enough data weighs an Opus token at 1.44 Sonnet tokens, against 2 at
+list price (measured on 5.5 models).
 
 ## Why Haiku stays where it is
 
