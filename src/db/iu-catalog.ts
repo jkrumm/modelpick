@@ -2538,7 +2538,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "other",
     "family": "decision",
     "modality": "decision",
-    "display_name": "Jev Preview",
+    "display_name": "Jev (preview)",
     "context_window": null,
     "iu_listed": true,
     "owned_by": null,
