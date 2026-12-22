@@ -90,6 +90,24 @@ const DECISION_MODELS: readonly DecisionModelSpec[] = [
     note: "Pinned version behind jev-latest; on the decisions model list, absent from the chat /models",
   },
   {
+    id: "jev-1.14.0",
+    wire: "systemone",
+    provider: "other",
+    display_name: "Jev 1.14.0",
+    region: null,
+    iu_listed: true,
+    note: "Pinned version; on the decisions model list since 2026-12",
+  },
+  {
+    id: "jev-preview",
+    wire: "systemone",
+    provider: "other",
+    display_name: "Jev (preview)",
+    region: null,
+    iu_listed: true,
+    note: "Alias of jev-1.14.0 (served model, 2026-12-22); on the decisions model list",
+  },
+  {
     id: "decision-1",
     wire: "systemone",
     // Published 2026-10-09: $0.042/1M input, output free. No collector lists it.
