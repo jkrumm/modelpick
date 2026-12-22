@@ -1,7 +1,8 @@
-# Claude 5.6 — which seats moved, and why Haiku stays
+# Claude 5.6 — which seats moved, and where Haiku stays
 
-> **Current verdict (2026-12-21):** the `sonnet` and `opus` seats run 5.6, one effort step lower where they ran `high`.
-> Haiku 5.5 `high` keeps the cheap seats: on our own traffic Sonnet costs about 12 times as much per token of the same work.
+> **Current verdict (2026-12-22):** the `sonnet` and `opus` seats run 5.6, one effort step lower where they ran `high`. The Hermes brain
+> moved from Haiku 5.5 `high` to Sonnet 5.6 `low` (owner). Haiku keeps the other cheap lanes: on our own traffic Sonnet costs 7 to 20
+> times as much for the same tokens.
 > **Re-open when:** the first coding scores for 5.6 arrive (Epoch: CursorBench, SciCode); a week of `factory read seats` shows the
 > `lead` row's first-pass rate under 97 %; or a Haiku 5.6 ships.
 > **Status of this record:** current. The index figures are from release day and have no speed or coding score yet.
@@ -36,8 +37,9 @@ Breaking for callers (probed through the gateway the same day):
 | `implementer` (Claude Code agent and factory role) | haiku high | sonnet low | dotfiles `agents/`, software-factory |
 | `cs`, bare `claude --model sonnet`, `rd work` | sonnet high | sonnet medium | dotfiles `config/claude-effort.json` |
 | review, tier deep | sonnet high | unchanged: the check on leads that now think less | agent-workflows `review/route.ts` |
+| Hermes brain, Iris preset Standard | Haiku 5.5 high | Sonnet 5.6 low (2026-12-22) | agent-workflows `hermes.brain`, hermes-agent `config.yaml`, iris `.env.mini.tpl` |
 | Iris presets Klug / Gründlich | Sonnet 5.5 medium / high | Sonnet 5.6 medium / high | iris `.env.mini.tpl` |
-| Hermes brain and lanes | Haiku 5.5 | unchanged | hermes-agent `config.yaml` |
+| Hermes compression, titles, approval, vision | Haiku 5.5 | unchanged | hermes-agent `config.yaml` |
 
 ## Why Haiku stays where it is
 
@@ -59,6 +61,15 @@ On the Max plan the picture differs, because the window does not follow list pri
 weighs a Haiku token at 0.24 to 0.42 of a Sonnet token, not at a twentieth. With the index's cost ratio between Sonnet 5.6 `low` and 5.5
 `high` (about 0.28), an implementer run is **estimated** at about the same share of the window on Sonnet `low` as on Haiku `high`. So the implementer
 moved. The factory's `light` row did not: 98.8 % of its first watches passed over 14 days, so there is little left to gain.
+
+## The Hermes brain on Sonnet 5.6 `low` (2026-12-22)
+
+Hermes is the one lane where the price is worth paying: a person waits on it, and the whole lane cost $3 a month. Seven cases through the
+live Hermes gateway, one run per arm (table: hermes-agent `docs/model-context-reasoning.md`): Sonnet `low` took a third less model time (104 s
+against 157 s), 28 calls against 34 and half the output tokens. Every closing block was valid on both. Haiku broke the dry-run instruction once
+and opened a real issue; Sonnet never did. Sonnet cost about 17 times as much on these cases, so the expected bill is $35 to $50 a month.
+
+Re-open when the Hermes lane passes $60 in 30 days, or when it starts draining the credit pools agw shares.
 
 ## What moves by itself and what does not
 
