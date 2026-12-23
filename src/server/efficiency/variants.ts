@@ -52,6 +52,42 @@ export function effortFromName(name: string): Effort | null {
   return NAMED_EFFORTS[paren.split(",")[0]!.trim().toLowerCase()] ?? null;
 }
 
+/** The effort of a row on its own: its slug suffix, else the one AA names, else null. */
+function statedEffort(row: { slug: string; name?: string }): Effort | null {
+  return parseVariant(row.slug).effort ?? (row.name === undefined ? null : effortFromName(row.name));
+}
+
+/** The 4-digit snapshot AA names before the parenthetical: "DeepSeek V4.1 Flash 1214 (Max)" -> 1214. */
+function snapshotInName(name: string): string | null {
+  return /\s(\d{4})$/.exec(name.replace(/\s*\([^)]*\)\s*$/, ""))?.[1] ?? null;
+}
+
+/**
+ * Lineage per slug: the slug minus its effort suffix. AA also serves the newest snapshot under
+ * the undated slug (`deepseek-v4-1-flash`, named "... 1214 (Max)", beside
+ * `deepseek-v4-1-flash-1214-high`); such a row joins the dated lineage its name states, unless
+ * that lineage does not exist or already has the row's effort.
+ */
+export function resolveLineages(
+  rows: ReadonlyArray<{ slug: string; name?: string }>,
+): Map<string, string> {
+  const taken = new Map<string, Set<Effort>>();
+  for (const r of rows) {
+    const { lineage } = parseVariant(r.slug);
+    taken.set(lineage, (taken.get(lineage) ?? new Set()).add(statedEffort(r) ?? "max"));
+  }
+  return new Map(
+    rows.map((r) => {
+      const { lineage } = parseVariant(r.slug);
+      const snapshot = r.name === undefined ? null : snapshotInName(r.name);
+      if (snapshot === null || lineage.endsWith(`-${snapshot}`)) return [r.slug, lineage];
+      const dated = `${lineage}-${snapshot}`;
+      const efforts = taken.get(dated);
+      return [r.slug, efforts && !efforts.has(statedEffort(r) ?? "max") ? dated : lineage];
+    }),
+  );
+}
+
 /**
  * Effort per slug. A suffix slug carries its effort. A bare slug takes the effort AA names in
  * parentheses (Gemini's top tier is High, not Max); without one it is `max` when its lineage
@@ -60,15 +96,12 @@ export function effortFromName(name: string): Effort | null {
 export function resolveEfforts(
   rows: ReadonlyArray<{ slug: string; name?: string }>,
 ): Map<string, Effort> {
-  const parsed = rows.map((r) => [r, parseVariant(r.slug)] as const);
-  const lineagesWithEfforts = new Set(parsed.filter(([, p]) => p.effort !== null).map(([, p]) => p.lineage));
+  const lineages = resolveLineages(rows);
+  const lineagesWithEfforts = new Set(
+    rows.filter((r) => parseVariant(r.slug).effort !== null).map((r) => lineages.get(r.slug)!),
+  );
   return new Map(
-    parsed.map(([r, p]) => [
-      r.slug,
-      p.effort ??
-        (r.name === undefined ? null : effortFromName(r.name)) ??
-        (lineagesWithEfforts.has(p.lineage) ? "max" : "default"),
-    ]),
+    rows.map((r) => [r.slug, statedEffort(r) ?? (lineagesWithEfforts.has(lineages.get(r.slug)!) ? "max" : "default")]),
   );
 }
 

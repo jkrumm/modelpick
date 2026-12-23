@@ -21,6 +21,7 @@ import {
   estimateTask,
   parseVariant,
   resolveEfforts,
+  resolveLineages,
   routeVariant,
 } from "../server/efficiency/variants.js";
 import type { AaVariant, Model } from "../db/schema.js";
@@ -96,6 +97,37 @@ describe("parseVariant / resolveEfforts", () => {
     expect(bySlug.get("gpt-6-1-terra-medium")).toMatchObject({ effort: "medium", lineage: "gpt-6-1-terra" });
     expect(bySlug.get("claude-opus-5")?.effort).toBe("max");
     expect(bySlug.get("gpt-3-5-turbo-0613")?.effort).toBe("default");
+  });
+});
+
+describe("undated slug of a dated snapshot", () => {
+  const pair = [
+    { slug: "acme-1-flash", name: "Acme 1 Flash 1214 (Max)" },
+    { slug: "acme-1-flash-1214-high", name: "Acme 1 Flash 1214 (High)" },
+  ];
+
+  it("joins the dated lineage, and a dated-id route resolves at both efforts", () => {
+    const lineages = resolveLineages(pair);
+    const efforts = resolveEfforts(pair);
+    expect([...lineages.values()]).toEqual(["acme-1-flash-1214", "acme-1-flash-1214"]);
+    const scoredRows = pair.map((r) => ({
+      slug: r.slug,
+      lineage: lineages.get(r.slug)!,
+      effort: efforts.get(r.slug)!,
+    }));
+    expect(routeVariant({ model: "acme-1-flash-1214", effort: "max", scoredRows }).variantSlug).toBe("acme-1-flash");
+    expect(routeVariant({ model: "acme-1-flash-1214", effort: "high", scoredRows }).variantSlug).toBe(
+      "acme-1-flash-1214-high",
+    );
+  });
+
+  it("stays put without a dated sibling, or when the sibling lineage has its effort", () => {
+    expect(resolveLineages(pair.slice(0, 1)).get("acme-1-flash")).toBe("acme-1-flash");
+    const twins = [
+      { slug: "acme-1-flash", name: "Acme 1 Flash 1214" },
+      { slug: "acme-1-flash-1214", name: "Acme 1 Flash 1214" },
+    ];
+    expect(resolveLineages(twins).get("acme-1-flash")).toBe("acme-1-flash");
   });
 });
 

@@ -242,7 +242,8 @@ Contract: `src/server/efficiency/types.ts` (change it only together with Argo).
   separate slugs: `-non-reasoning` = `none`, `-low|-medium|-high|-xhigh`, and a bare slug takes the effort
   AA names in its `name` parenthetical (`Gemini 3.8 Flash (High)` -> `high`; first comma part only),
   else `max` when the lineage has any other effort row, else `default`. Slugs that vanish keep their row;
-  `updated_at` shows how stale. AA terms: API only, never scrape the website, attribution required
+  `updated_at` shows how stale. An undated slug whose name states a 4-digit snapshot (`DeepSeek V4.1
+  Flash 1214 (Max)`) joins the dated lineage its siblings carry (`resolveLineages`). AA terms: API only, never scrape the website, attribution required
   (`source.attribution` in the response).
 - **Speed fields.** Since 2026-12 the free endpoint nulls `performance.median_*` and carries speed
   under `performance_v3` (`mean_output_tokens_per_second`, `mean_time_to_first_token_seconds`,

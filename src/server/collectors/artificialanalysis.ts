@@ -5,7 +5,7 @@ import type {
   NormalizedMetric,
 } from "./normalize.js";
 import { SNAPSHOT_PINS } from "./snapshot-pins.js";
-import { parseVariant, resolveEfforts } from "../efficiency/variants.js";
+import { resolveEfforts, resolveLineages } from "../efficiency/variants.js";
 
 // Free-tier Data API. The legacy /api/v2/data/llms/models sunsets 2026-11-04 (410 after);
 // the Pro list (/api/v2/language/models) 403s on our key. Free drops every per-benchmark
@@ -104,14 +104,16 @@ function speedOf(m: AAModel): AASpeed {
 
 /** One row per AA slug, effort parsed from the slug (bare slug: `max` or `default`). */
 export function toVariantRows(models: AAModel[]): AaVariantRow[] {
-  const efforts = resolveEfforts(models.flatMap((m) => (m.slug ? [{ slug: m.slug, name: m.name }] : [])));
+  const slugs = models.flatMap((m) => (m.slug ? [{ slug: m.slug, name: m.name }] : []));
+  const efforts = resolveEfforts(slugs);
+  const lineages = resolveLineages(slugs);
   return models.flatMap((m): AaVariantRow[] => {
     if (!m.slug) return [];
     return [
       {
         slug: m.slug,
         name: m.name,
-        lineage: parseVariant(m.slug).lineage,
+        lineage: lineages.get(m.slug)!,
         effort: efforts.get(m.slug) ?? "default",
         creator: m.model_creator?.name ?? "Unknown",
         release_date: m.release_date ?? null,

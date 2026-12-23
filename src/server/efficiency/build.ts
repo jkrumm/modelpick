@@ -8,7 +8,7 @@ import type {
   EfficiencyVariant,
 } from "./types.js";
 import { buildCoding, codingComponents, indexEpochRows, type EpochRow } from "./coding.js";
-import { accessOf, computeSuperseded, estimateTask, routeVariant, type ScoredRow } from "./variants.js";
+import { accessOf, computeSuperseded, estimateTask, parseVariant, routeVariant, type ScoredRow } from "./variants.js";
 
 export interface BuildInput {
   variants: readonly AaVariant[];
@@ -66,7 +66,7 @@ export function buildEfficiency(input: BuildInput): EfficiencyResponse {
 
   const epoch = indexEpochRows(input.epochRows ?? []);
   const components = scoredRows.map((v) =>
-    codingComponents({ lookup: epoch, modelId: resolveIu(v.lineage), effort: v.effort, bare: v.slug === v.lineage }),
+    codingComponents({ lookup: epoch, modelId: resolveIu(v.lineage), effort: v.effort, bare: parseVariant(v.slug).effort === null }),
   );
   const coding = buildCoding(components);
 
