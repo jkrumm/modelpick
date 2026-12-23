@@ -121,6 +121,13 @@ describe("undated slug of a dated snapshot", () => {
     );
   });
 
+  it("reaches the stored rows of a collect", () => {
+    expect(toVariantRows(pair as Parameters<typeof toVariantRows>[0]).map((r) => r.lineage)).toEqual([
+      "acme-1-flash-1214",
+      "acme-1-flash-1214",
+    ]);
+  });
+
   it("stays put without a dated sibling, or when the sibling lineage has its effort", () => {
     expect(resolveLineages(pair.slice(0, 1)).get("acme-1-flash")).toBe("acme-1-flash");
     const twins = [
