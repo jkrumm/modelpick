@@ -78,7 +78,7 @@ const DECISION_MODELS: readonly DecisionModelSpec[] = [
     display_name: "Jev (latest)",
     region: null,
     iu_listed: true,
-    note: "Alias of jev-1.13.0; on the decisions model list, absent from the chat /models",
+    note: "Alias; the wire no longer names the pinned version behind it (2026-12-23), so pin a version instead",
   },
   {
     id: "jev-1.13.0",
@@ -87,7 +87,7 @@ const DECISION_MODELS: readonly DecisionModelSpec[] = [
     display_name: "Jev 1.13.0",
     region: null,
     iu_listed: true,
-    note: "Pinned version behind jev-latest; on the decisions model list, absent from the chat /models",
+    note: "Pinned version; on the decisions model list, absent from the chat /models",
   },
   {
     id: "jev-1.14.0",
@@ -97,6 +97,15 @@ const DECISION_MODELS: readonly DecisionModelSpec[] = [
     region: null,
     iu_listed: true,
     note: "Pinned version; on the decisions model list since 2026-12",
+  },
+  {
+    id: "jev-1.16.0",
+    wire: "systemone",
+    provider: "other",
+    display_name: "Jev 1.16.0",
+    region: null,
+    iu_listed: true,
+    note: "Pinned long-term-support version (vendor: served until at least 2028-12-16); on the decisions model list since 2026-12-23",
   },
   {
     id: "jev-preview",

@@ -7,6 +7,7 @@
 > 0.0011 (10x better than the next), honest hedging on borderline cases, and it follows the lane's
 > "when unsure, choose legit" rule. Its ~340 ms median does not matter for an async mail lane.
 > Wired as `DECISION_MODEL` in `vps/apps/email-gateway/compose.yml`.
+> **Re-checked 2026-12-23 against `jev-1.16.0`: unchanged**, see the section below.
 > **Status of this record:** current. First record of its kind.
 > Settled patterns live in [../GUIDELINES.md](../GUIDELINES.md); wire formats in
 > [model-configs.md](./model-configs.md) §Decision models.
@@ -32,6 +33,43 @@ breaks every assumption the chat categories rest on:
 `gpt-6-luna` is both a chat LLM and reachable on OpenAI's Decisions API. The Decisions route is
 its own catalog entry, `gpt-6-luna:decisions` (modality `decision`), so the chat model row and its
 five running slots are untouched.
+
+## 2026-12-23 — `jev-1.16.0` arrives; the email lane stays on PPLX
+
+Jev 1.16 (released 2026-12-16) is TypeSafe's first long-term-support version: served until at least
+2028-12-16, with 12 months' notice before retirement. IU serves it on systemone and on
+chat/completions with `response_format: {type:"questions"}`; `POST /openai/v1/decisions` with
+OpenAI's question array answers 400 for it. Input is $0.021 per 1M tokens until 2026-12-31 and
+$0.042 from 2027-01-01, the 1.14 price; output is free. IU routes it through Requesty.
+
+**Third-party numbers favour it in general.**
+
+| Source | Jev 1.16 | Decision-1 family | PPLX Decider |
+|-|-|-|-|
+| [DecideBench v2](https://huggingface.co/datasets/choyiny/decidebench), accuracy | 97.3% | 91.1% (1.1) | 92.2% (v1.3 27B) |
+| [Lafferty](https://nicklafferty.com/blog/decision-model-benchmark/), 1,084 yes/no answers | 96.2% | 95.7% (1) | 95.8% (v1.2) |
+
+The second source calls its top models tied. Neither tested the ids IU serves for the other two
+(`pplx-decider-v1-27b`; `decision-1` only in the second), so the gap is indicative.
+
+**The email lane's own rule decides against it.** A smoke check of the live verdict question on 10
+synthetic contact forms, two calls each, asked whether 1.16 fixes the fault that ruled Jev out in
+October ("when genuinely unsure, choose legit"):
+
+| case | Jev 1.16 | Jev 1.14 | PPLX |
+|-|-|-|-|
+| cross-promotion | **marketing 0.57 / 0.61** | **marketing 0.84 / 0.87** | legit 0.58 |
+| event agency, commission | legit 0.72 / 0.66 | **marketing 0.58 / 0.57** | legit 0.91 |
+| "hi can we talk about your website" | **marketing 0.50 / 0.49** | legit 0.52 / 0.53 | legit 0.51 |
+
+All three agree on the other seven. Better than 1.14 on the agency case, still wrong on two of the
+three unsure ones, and that error costs a lead. This is a check of one known fault, not a benchmark.
+
+**Open: agw's `decide` route** (`decision-1`; the paper inbox and the eval judges). Jev 1.16 is the
+candidate there, but the route table keeps its calls off Requesty, and the paper inbox thresholds at
+0.8, so a switch needs the owner's word on Requesty and a held-out `paper inbox eval` first.
+
+`gemini-decision-1` and `gemini-decision-2` are listed by IU and answer on no route (2026-12-23).
 
 ## 2026-10-13 (later) — residency and cost dropped, `pplx-decider-v1-27b`
 

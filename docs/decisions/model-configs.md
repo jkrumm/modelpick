@@ -149,7 +149,7 @@ Both legs. 5/5 at `low`/`medium`/`high`/`default`, but 1.9–2.9s median wall, $
 run, and a ~7,000-token think spread with intermittent starvation. Only reason to reach for it:
 it is one of just two non-Claude ids that can drive Claude Code.
 
-## Decision models (`clef`, `clef-eu`, `clef-flash`, `pplx-decider-v1-27b`, `jev-latest`, `decision-1`, `decision-1-eu`, `gpt-6-luna:decisions`)
+## Decision models (`clef`, `clef-eu`, `clef-flash`, `pplx-decider-v1-27b`, `jev-latest`, `jev-1.16.0`, `decision-1`, `decision-1-eu`, `gpt-6-luna:decisions`)
 
 Typed-answer classifiers: no text generation, **no sampling parameters on either wire**, no
 reasoning effort, no token budget. A plain chat prompt is rejected, which is why the probe sends a

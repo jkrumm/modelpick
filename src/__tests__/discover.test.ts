@@ -128,6 +128,7 @@ describe("classifyModality — decision models", () => {
     "pplx-decider-v1-27b",
     "jev-latest",
     "jev-1.13.0",
+    "jev-1.16.0",
     "decision-1",
     "decision-1-eu",
   ])("classifies %s as decision", (id) => {
