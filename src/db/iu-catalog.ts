@@ -2524,9 +2524,9 @@ export const IU_CATALOG: ModelInsert[] = [
   },
   {
     "id": "jev-1.16.0",
-    "provider": "typesafe ai",
-    "family": null,
-    "modality": "llm",
+    "provider": "other",
+    "family": "decision",
+    "modality": "decision",
     "display_name": "Jev 1.16.0",
     "context_window": 64000,
     "iu_listed": true,
