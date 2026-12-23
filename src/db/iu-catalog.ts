@@ -272,10 +272,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "anthropic",
     "family": null,
     "modality": "llm",
-    "display_name": "claude-opus-5-6",
-    "context_window": null,
+    "display_name": "Claude Opus 5.6",
+    "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct",
+    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR,Requesty-EU",
     "legs": "openai,anthropic"
   },
   {
@@ -338,10 +338,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "anthropic",
     "family": null,
     "modality": "llm",
-    "display_name": "claude-sonnet-5-6",
-    "context_window": null,
+    "display_name": "Claude Sonnet 5.6",
+    "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct",
+    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR,Requesty-EU",
     "legs": "openai,anthropic"
   },
   {
@@ -1053,10 +1053,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "google",
     "family": null,
     "modality": "llm",
-    "display_name": "gemini-4-helium",
-    "context_window": null,
+    "display_name": "Google Gemini Helium (4 alias)",
+    "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "google",
+    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -1207,10 +1207,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "google",
     "family": null,
     "modality": "llm",
-    "display_name": "gemini-helium",
-    "context_window": null,
+    "display_name": "Google Gemini Helium",
+    "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "google",
+    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -2523,6 +2523,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "decisions"
   },
   {
+    "id": "jev-1.16.0",
+    "provider": "typesafe ai",
+    "family": null,
+    "modality": "llm",
+    "display_name": "Jev 1.16.0",
+    "context_window": 64000,
+    "iu_listed": true,
+    "owned_by": "Requesty-Global",
+    "legs": "openai,decisions"
+  },
+  {
     "id": "jev-latest",
     "provider": "other",
     "family": "decision",
@@ -2688,17 +2699,6 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai,anthropic"
   },
   {
-    "id": "MiniMaxAI/MiniMax-M3",
-    "provider": "minimax",
-    "family": null,
-    "modality": "llm",
-    "display_name": "MiniMaxAI/MiniMax-M3",
-    "context_window": null,
-    "iu_listed": true,
-    "owned_by": "system",
-    "legs": "openai"
-  },
-  {
     "id": "ministral-14b-2512",
     "provider": "mistral",
     "family": null,
@@ -2769,10 +2769,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "mistral",
     "family": null,
     "modality": "llm",
-    "display_name": "mistral-5-0-flash",
-    "context_window": null,
+    "display_name": "Mistral 5 Flash (5.0 alias)",
+    "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "mistralai",
+    "owned_by": "Mistral La Platforme",
     "legs": "openai"
   },
   {
@@ -2780,10 +2780,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "mistral",
     "family": null,
     "modality": "llm",
-    "display_name": "mistral-5-0-nano",
-    "context_window": null,
+    "display_name": "Mistral 5 Nano (5.0 alias)",
+    "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "mistralai",
+    "owned_by": "Mistral La Platforme",
     "legs": "openai"
   },
   {
@@ -2791,10 +2791,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "mistral",
     "family": null,
     "modality": "llm",
-    "display_name": "mistral-5-flash",
-    "context_window": null,
+    "display_name": "Mistral 5 Flash",
+    "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "mistralai",
+    "owned_by": "Mistral La Platforme",
     "legs": "openai"
   },
   {
@@ -2802,10 +2802,10 @@ export const IU_CATALOG: ModelInsert[] = [
     "provider": "mistral",
     "family": null,
     "modality": "llm",
-    "display_name": "mistral-5-nano",
-    "context_window": null,
+    "display_name": "Mistral 5 Nano",
+    "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "mistralai",
+    "owned_by": "Mistral La Platforme",
     "legs": "openai"
   },
   {
