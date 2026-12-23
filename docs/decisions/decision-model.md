@@ -65,9 +65,10 @@ October ("when genuinely unsure, choose legit"):
 All three agree on the other seven. Better than 1.14 on the agency case, still wrong on two of the
 three unsure ones, and that error costs a lead. This is a check of one known fault, not a benchmark.
 
-**Open: agw's `decide` route** (`decision-1`; the paper inbox and the eval judges). Jev 1.16 is the
-candidate there, but the route table keeps its calls off Requesty, and the paper inbox thresholds at
-0.8, so a switch needs the owner's word on Requesty and a held-out `paper inbox eval` first.
+**agw's `decide` route moved to Jev 1.16** the same day (from `decision-1`; the paper inbox and the
+eval judges). The owner allowed Requesty for it. On the paper inbox `decision-1` files private bills
+as business costs and Jev does not; splitting scanned stacks is a tie. Numbers and limits:
+agent-workflows `docs/evals/2026-12-23-decide-jev.md`.
 
 `gemini-decision-1` and `gemini-decision-2` are listed by IU and answer on no route (2026-12-23).
 
