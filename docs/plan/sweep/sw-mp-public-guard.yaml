@@ -1,0 +1,21 @@
+title: "Transcripts cannot be committed by accident, and a deploy stamps only what answers"
+kind: bug
+prio: 20
+paths:
+  - ".gitignore"
+  - "Makefile"
+facts:
+  why: |-
+    The repo is public, and more than 440 untracked files lie in it unignored: experiment transcripts and a tool config with a user id and a machine id. One git add -A would publish them. make web-restart takes any checkout and stamps the deployed sha before the health check.
+  what: |-
+    Read at 20a941f. Every line was judged by a second reader (sweep of 2026-12-24); re-check each one before acting, and leave out what no longer holds.
+    .gitignore; .ccbench-config/ and docs/experiments/**/*.jsonl in the main checkout (untracked).
+    Makefile:87-99 and :123-126 (web-setup, web-restart, STAMP_SHA).
+  change: |-
+    Ignore .ccbench-config/ and docs/experiments/**/*.jsonl. Put the main-checkout guard before the build in web-restart, and stamp the sha after web-check in both targets.
+  acceptance: |-
+    git check-ignore names one transcript and the config; git ls-files is unchanged. make -n web-restart shows the guard first and the stamp last. make check passes.
+  decided: |-
+    Ignore, delete nothing: the sweep's.
+  not: |-
+    The files themselves stay on disk. docs/experiments/fast-2026-10-27/report.md stays visible to git.

@@ -1,0 +1,29 @@
+title: "The daily probe stops deleting live routes from the catalogue"
+kind: bug
+prio: 20
+seat:
+  tier: opus
+  effort: medium
+  why: "Seat: opus because removing the fold moves the preference between ids into the resolver that every collector uses"
+paths:
+  - "src/server/iu"
+  - "src/server/collectors/normalize.ts"
+  - "src/__tests__/probe.test.ts"
+  - "src/__tests__/discover.test.ts"
+facts:
+  why: |-
+    The probe folds "duplicate" ids by cutting any prefix before the slash. Each day it deletes 17 routes the sync has just written, among them the listed eu/deepseek-v4.1-flash, so they are never probed. Replicate rows (openai/gpt-4o-transcribe, google/gemini-3.8-flash-tts) are folded into IU rows with their history, and stay gone until the next manual make models. Counted in the refresh log and the database on 2026-12-24.
+  what: |-
+    Read at 20a941f. Every line was judged by a second reader (sweep of 2026-12-24); re-check each one before acting, and leave out what no longer holds.
+    src/server/iu/probe.ts:217-469 (the fold), its call at :563-577, its tests in src/__tests__/probe.test.ts:607-741; added in 67d3389 because Epoch metrics once landed on the prefixed id.
+    src/server/collectors/normalize.ts:134-161 (createIdResolver takes an exact prefixed match first); src/server/efficiency/build.ts:35-40 has the wanted order.
+    src/server/iu/probe.ts:495-562 with src/server/iu/discover.ts:93-158: a second discovery beside src/server/iu/catalog-sync.ts.
+    src/server/iu/replicate.ts:144-188 (a timeout is stored as "unknown", 250 rows; the body read sits outside the try); src/server/iu/probe.ts:56-190 (when the reference audio fails, every speech-to-text model is stored as inaccessible).
+  change: |-
+    Delete the fold and the second discovery; move the warning about an unregistered decision model into the sync. In the same commit let createIdResolver prefer the bare, shorter, lower-case id. Send Replicate calls through rawFetch. Leave speech-to-text models out of a run without reference audio.
+  acceptance: |-
+    Tests on the resolver (a bare and a prefixed id both listed) and on a Replicate timeout. After make refresh on the deployed app the count of listed rows equals the sync's count, and eu/deepseek-v4.1-flash has a probe of that day. make check passes.
+  decided: |-
+    Delete the fold rather than narrow it: the sweep's; .claude/rules/iu-catalog.md says rows are never deleted.
+  not: |-
+    History already moved to another id is a data repair and the owner's question. The upsert of the decision catalogue and the cascades of the schema stay.

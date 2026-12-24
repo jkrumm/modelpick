@@ -1,0 +1,26 @@
+title: "A refresh turns red when a source or the models go quiet, and waits minutes less"
+kind: bug
+prio: 20
+after: [sw-mp-probe]
+paths:
+  - "src/server/refresh.ts"
+  - "src/server/collectors/lmarena.ts"
+  - "src/server/alerts/releases.ts"
+  - "src/server/efficiency/agw-routes.ts"
+  - "scripts/collect.ts"
+facts:
+  why: |-
+    On 2026-09-10 43 of 354 models answered and the run said "3/3 steps ok". A field a source stops sending overwrites the stored value with null, and the variant leaves the feed. LMArena is read page by page with retries (503 to 639 s from probe to end on four of the last seven days), though one parquet file with the same rows takes the run to 22 to 24 s.
+  what: |-
+    Read at 20a941f. Every line was judged by a second reader (sweep of 2026-12-24); re-check each one before acting, and leave out what no longer holds.
+    src/server/refresh.ts:66 and :93; src/server/efficiency/store.ts:28; src/server/collectors/lmarena.ts:118-289 with src/__tests__/collectors.test.ts:863-1129 and docs/pipelines.md:324-333.
+    src/server/alerts/releases.ts:155-174 and :235 (a release push is followed by a second "Now on IU" push for the same model on the next run); src/server/efficiency/agw-routes.ts:64-74 (a failing agw is started again on every request).
+    scripts/collect.ts:14-57 repeats the collect step of refresh.ts.
+  change: |-
+    Mark the run degraded when the accessible llm count, or the non-null count of a feed field, falls below half of the last healthy run; still store the rows. Read LMArena from the parquet file only, delete the paging. Record the IU key with a release push. After a failed agw call wait for the next cache period. Let collect.ts call the step of refresh.ts.
+  acceptance: |-
+    Tests for both thresholds (a second bad day stays red), and a two-run test of the alert. The ship gives the refresh time before and after for one run each, and the LMArena row counts (553 to 566 so far). make check passes.
+  decided: |-
+    Half of the last healthy run as the threshold: the sweep's.
+  not: |-
+    The known loss of coding_index (.claude/rules/efficiency.md:25) must not turn runs red. MIN_VOTE_COUNT, the id mapping and the CC BY notice stay. Vanished variants keep their row.
