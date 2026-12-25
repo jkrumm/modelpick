@@ -1,4 +1,4 @@
-import { canon } from "../collectors/normalize.js";
+import { byPreference, canon } from "../collectors/normalize.js";
 import { createLineageResolver } from "../efficiency/build.js";
 import type { AaVariant, Model } from "../../db/schema.js";
 import type { Push, PublishOutcome } from "./ntfy.js";
@@ -180,8 +180,8 @@ export function planReleaseAlerts(input: PlanInput): AlertPlan {
   }
 
   if (!seedIu) {
-    // Shortest id first so a residency twin (`-eu`) is covered by its base id.
-    for (const m of [...listed].toSorted((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id))) {
+    // The resolver's order, so a twin (`-eu`, `-fast`) is covered by the id that carries the score.
+    for (const m of [...listed].toSorted((a, b) => byPreference(a.id, b.id))) {
       const lab = labOfId(m.id);
       if (lab === null || alerted.has(iuKey(m.id)) || coveredCanons.has(canon(m.id))) continue;
       coveredCanons.add(canon(m.id));

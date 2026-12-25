@@ -312,7 +312,7 @@ reports no cost on the wire) rather than staying on `clef-eu` by inertia.
 
 Any one of these re-runs `bun run bench:decision` and revisits the pick:
 
-1. **A new decision model on UE.** It appears on `/decisions/v1/models`; the daily probe catalogs
+1. **A new decision model on UE.** It appears on `/decisions/v1/models`; the daily catalog sync adds
    it as a `decision` row and warns that it is unregistered. Add it to `src/db/decision-models.ts`
    (region, rate) and `CANDIDATE_MODELS` in the bench script. PPLX Decider v1.1, a new Jev pin and
    Decision-1's announced MAI/OpenAI rebase are the first candidates.

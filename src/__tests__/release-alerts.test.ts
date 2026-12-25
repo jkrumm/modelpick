@@ -173,6 +173,17 @@ describe("planReleaseAlerts", () => {
     expect(byId.get(iuKey("llama-9"))?.message).toContain("no AA score yet");
   });
 
+  it("pushes the dated id with its score, not its shorter -eu twin", () => {
+    const plan = planReleaseAlerts({
+      ...base,
+      alerted: new Map<string, RecordKind>([...base.alerted, ["claude-9", "seed"]]),
+      variants: [variant("claude-9", "claude-9", { creator: "Anthropic", intelligence: 47 })],
+      models: [model("claude-9-eu"), model("claude-9-20261201")],
+    });
+    expect(plan.alerts.map((a) => a.lineage)).toEqual([iuKey("claude-9-20261201")]);
+    expect(plan.alerts[0]!.push.title).toBe("Now on IU: claude-9-20261201");
+  });
+
   it("maps ids to labs", () => {
     expect(labOfId("gpt-6.1-terra")).toBe("OpenAI");
     expect(labOfId("deepseek-v4.1-flash")).toBe("DeepSeek");

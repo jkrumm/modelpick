@@ -141,7 +141,7 @@ function spellingKey(id: string): string {
 /** Which catalog id keeps a contested slot: the plain route before its `-eu` / `eu/` / `-fast`
  *  twin, bare before vendor-prefixed, shorter, lower-case, then code-unit order. A total order,
  *  so the winner never depends on the order the catalog was read in. */
-function byPreference(a: string, b: string): number {
+export function byPreference(a: string, b: string): number {
   const isTwin = (id: string) => /^eu\/|-(eu|fast)$/i.test(id);
   return (
     Number(isTwin(a)) - Number(isTwin(b)) ||
