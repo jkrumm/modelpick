@@ -59,21 +59,39 @@ export interface RoutesResult {
 }
 
 let cache: { at: number; routes: AgwRoute[] } | null = null;
+let failure: { at: number; error: string } | null = null;
+let renewal: Promise<void> | null = null;
 
-/** Routes cached 5 minutes in memory; on error the stale copy is served (no error), else an empty list + error. */
-export async function loadAgwRoutes(run: () => Promise<string> = runAgw): Promise<RoutesResult> {
-  if (cache && Date.now() - cache.at < TTL_MS) return { routes: cache.routes, error: null };
+async function renew(run: () => Promise<string>): Promise<void> {
   try {
-    const routes = parseAgwRoutes(await run());
-    cache = { at: Date.now(), routes };
-    return { routes, error: null };
+    cache = { at: Date.now(), routes: parseAgwRoutes(await run()) };
+    failure = null;
   } catch (err) {
-    const error = `agw routes unavailable: ${err instanceof Error ? err.message : String(err)}`;
-    return cache ? { routes: cache.routes, error: null } : { routes: [], error };
+    failure = { at: Date.now(), error: `agw routes unavailable: ${err instanceof Error ? err.message : String(err)}` };
+    console.warn(`[efficiency] ${failure.error}`);
   }
+}
+
+const fresh = (entry: { at: number } | null): boolean => entry !== null && Date.now() - entry.at < TTL_MS;
+
+/**
+ * Routes cached 5 minutes in memory. A kept table is served at once and renewed behind, one renewal
+ * at a time; only a caller with no table waits. After a failed run the next one waits 5 minutes; the
+ * stale copy is served meanwhile (no error), else an empty list + error.
+ */
+export async function loadAgwRoutes(run: () => Promise<string> = runAgw): Promise<RoutesResult> {
+  if (!fresh(cache) && !fresh(failure)) {
+    renewal ??= renew(run).finally(() => {
+      renewal = null;
+    });
+  }
+  if (cache === null) await renewal;
+  return cache ? { routes: cache.routes, error: null } : { routes: [], error: failure?.error ?? null };
 }
 
 /** Test seam. */
 export function resetAgwRoutesCache(): void {
   cache = null;
+  failure = null;
+  renewal = null;
 }

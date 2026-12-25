@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { runRefresh } from "../src/server/refresh.js";
+import { createBaselineStore } from "../src/server/refresh-health.js";
 import { runProbe } from "../src/server/iu/probe.js";
 import { collectOpenRouter } from "../src/server/collectors/openrouter.js";
 import { collectArtificialAnalysis } from "../src/server/collectors/artificialanalysis.js";
@@ -34,6 +35,7 @@ async function buildResolver() {
 const result = await runRefresh({
   syncCatalog,
   probe: runProbe,
+  baseline: createBaselineStore(),
   collectOpenRouter: async () => collectOpenRouter(await buildResolver()),
   collectArtificialAnalysis: async () => collectArtificialAnalysis(await buildResolver()),
   collectEpoch: async () => collectEpoch(await buildResolver()),

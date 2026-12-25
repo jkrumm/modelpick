@@ -51,6 +51,8 @@ export interface PlannedAlert {
   lineage: string;
   kind: AlertKind;
   push: Push;
+  /** Further rows the same publish covers. */
+  covers?: RecordRow[];
 }
 export interface AlertPlan {
   alerts: PlannedAlert[];
@@ -171,8 +173,11 @@ export function planReleaseAlerts(input: PlanInput): AlertPlan {
       if (!big) continue;
       const iuId = resolveIu(lineage);
       if (iuId) coveredCanons.add(canon(iuId));
+      // The push already says "IU callable", so a listed id gets no second "Now on IU" push next run.
+      const covers = listed.some((m) => m.id === iuId) ? [{ lineage: iuKey(iuId!), kind: "iu" as const }] : [];
       plan.alerts.push({
         lineage,
+        covers,
         kind: "aa",
         push: describeLineage({ rows, iuId, callable: iuId !== null && probes.get(iuId) === true }),
       });
@@ -229,15 +234,19 @@ export async function runReleaseAlerts(input: { deps: ReleaseAlertDeps }): Promi
   const seeded = plan.seeds.length > 0;
 
   const sent: RecordRow[] = [];
+  let published = 0;
   let failed = 0;
   for (const alert of plan.alerts) {
     try {
-      if ((await deps.publish(alert.push)) === "sent") sent.push({ lineage: alert.lineage, kind: alert.kind });
+      if ((await deps.publish(alert.push)) === "sent") {
+        published++;
+        sent.push({ lineage: alert.lineage, kind: alert.kind }, ...(alert.covers ?? []));
+      }
     } catch (err) {
       failed++;
       console.error(`[alerts] publish failed for ${alert.lineage}: ${String(err)}`);
     }
   }
   await deps.record([...plan.seeds, ...sent]);
-  return { seeded, published: sent.length, failed };
+  return { seeded, published, failed };
 }

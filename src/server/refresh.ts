@@ -1,6 +1,7 @@
 import type { ReleaseAlertSummary } from "./alerts/releases.js";
 import type { AaVariantRow, NormalizedMetric, CollectorResult } from "./collectors/normalize.js";
 import type { T3Result } from "./collectors/t3usage.js";
+import { fieldCounts, judgeCounts, type BaselineStore, type Counts } from "./refresh-health.js";
 
 export interface RefreshStepResult {
   ok: boolean;
@@ -23,7 +24,9 @@ export interface RefreshResult {
 export interface RefreshDeps {
   /** Step 0: syncs the IU catalog from the live /models legs. */
   syncCatalog: () => Promise<{ total: number; added: string[]; removed: string[] }>;
-  probe: () => Promise<Array<{ accessible: boolean }>>;
+  probe: () => Promise<Array<{ accessible: boolean; modality: string }>>;
+  /** Counts of the last healthy run; a count below half of it degrades the run. */
+  baseline: BaselineStore;
   collectOpenRouter: () => Promise<CollectorResult>;
   collectArtificialAnalysis: () => Promise<CollectorResult>;
   collectEpoch: () => Promise<CollectorResult>;
@@ -51,10 +54,90 @@ async function runStep(name: string, fn: () => Promise<string>): Promise<Refresh
   }
 }
 
+export type CollectDeps = Pick<
+  RefreshDeps,
+  | "collectOpenRouter"
+  | "collectArtificialAnalysis"
+  | "collectEpoch"
+  | "collectAaSpeech"
+  | "collectModelsDev"
+  | "collectLmarena"
+  | "insertMetrics"
+  | "upsertAaVariants"
+>;
+
+export interface CollectOutcome {
+  message: string;
+  unmatched: CollectorResult["unmatched"];
+  /** The AA variants of this fetch; null when the AA collector failed. */
+  aaVariants: AaVariantRow[] | null;
+}
+
+/**
+ * Runs every collector, isolated from each other via Promise.allSettled, and persists what arrived.
+ * A collector that fails or returns 0 rows is pushed to `degraded`.
+ */
+export async function runCollect(deps: CollectDeps, degraded: string[]): Promise<CollectOutcome> {
+  const collectors = [
+    ["openrouter", "OR", deps.collectOpenRouter],
+    ["artificialanalysis", "AA", deps.collectArtificialAnalysis],
+    ["aa-speech", "AA speech", deps.collectAaSpeech],
+    ["modelsdev", "models.dev", deps.collectModelsDev],
+    ["epoch", "Epoch", deps.collectEpoch],
+    ["lmarena", "LMArena", deps.collectLmarena],
+  ] as const;
+  const settled = await Promise.allSettled(collectors.map(([, , run]) => run()));
+
+  const metrics: NormalizedMetric[] = [];
+  const aaVariants: AaVariantRow[] = [];
+  const unmatched: CollectorResult["unmatched"] = [];
+  const statuses: string[] = [];
+  let aaFetched = false;
+  collectors.forEach(([name, label], i) => {
+    const result = settled[i];
+    if (result?.status !== "fulfilled") {
+      console.error(`[collect] ${name} FAILED: ${String(result?.reason)}`);
+      degraded.push(name);
+      statuses.push(`${label} failed`);
+      return;
+    }
+    if (name === "artificialanalysis") aaFetched = true;
+    if (result.value.metrics.length === 0) degraded.push(name);
+    for (const m of result.value.metrics) metrics.push(m);
+    for (const v of result.value.aaVariants ?? []) aaVariants.push(v);
+    for (const u of result.value.unmatched) unmatched.push(u);
+    statuses.push(`${result.value.metrics.length} ${label}`);
+  });
+
+  if (metrics.length > 0) {
+    await deps.insertMetrics(metrics);
+  }
+  if (aaVariants.length > 0) {
+    await deps.upsertAaVariants(aaVariants);
+    statuses.push(`${aaVariants.length} AA variants`);
+  }
+  return {
+    message: `${metrics.length} metrics (${statuses.join(", ")})`,
+    unmatched,
+    aaVariants: aaFetched ? aaVariants : null,
+  };
+}
+
+/** Compares this run's counts with the last healthy ones and stores the new baseline. */
+async function checkCounts(store: BaselineStore, counts: Counts, degraded: string[]): Promise<void> {
+  try {
+    const { low, baseline } = judgeCounts({ counts, baseline: await store.load() });
+    for (const l of low) degraded.push(`low ${l}`);
+    await store.save(baseline);
+  } catch (err) {
+    console.error(`[refresh] baseline FAILED: ${String(err)}`);
+    degraded.push("baseline");
+  }
+}
+
 /**
  * Orchestrates the daily refresh pipeline: catalog → probe → collect → alerts.
  * Each step runs independently — one failure does not abort subsequent steps.
- * Within collect, individual collector failures are isolated via Promise.allSettled.
  */
 export async function runRefresh(deps: RefreshDeps): Promise<RefreshResult> {
   const degraded: string[] = [];
@@ -63,48 +146,21 @@ export async function runRefresh(deps: RefreshDeps): Promise<RefreshResult> {
     return `${r.total} models (+${r.added.length} / -${r.removed.length})`;
   });
 
+  const counts: Counts = {};
   const probe = await runStep("probe", async () => {
     const results = await deps.probe();
     const accessible = results.filter((r) => r.accessible).length;
+    counts["accessible llm"] = results.filter((r) => r.accessible && r.modality === "llm").length;
     return `${accessible}/${results.length} accessible`;
   });
 
   const collect = await runStep("collect", async () => {
-    const collectors = [
-      ["openrouter", "OR", deps.collectOpenRouter],
-      ["artificialanalysis", "AA", deps.collectArtificialAnalysis],
-      ["aa-speech", "AA speech", deps.collectAaSpeech],
-      ["modelsdev", "models.dev", deps.collectModelsDev],
-      ["epoch", "Epoch", deps.collectEpoch],
-      ["lmarena", "LMArena", deps.collectLmarena],
-    ] as const;
-    const settled = await Promise.allSettled(collectors.map(([, , run]) => run()));
-
-    const metrics: NormalizedMetric[] = [];
-    const aaVariants: AaVariantRow[] = [];
-    const statuses: string[] = [];
-    collectors.forEach(([name, label], i) => {
-      const result = settled[i];
-      if (result?.status !== "fulfilled") {
-        degraded.push(name);
-        statuses.push(`${label} failed`);
-        return;
-      }
-      if (result.value.metrics.length === 0) degraded.push(name);
-      for (const m of result.value.metrics) metrics.push(m);
-      for (const v of result.value.aaVariants ?? []) aaVariants.push(v);
-      statuses.push(`${result.value.metrics.length} ${label}`);
-    });
-
-    if (metrics.length > 0) {
-      await deps.insertMetrics(metrics);
-    }
-    if (aaVariants.length > 0) {
-      await deps.upsertAaVariants(aaVariants);
-      statuses.push(`${aaVariants.length} AA variants`);
-    }
-    return `${metrics.length} metrics (${statuses.join(", ")})`;
+    const r = await runCollect(deps, degraded);
+    if (r.aaVariants !== null) Object.assign(counts, fieldCounts(r.aaVariants));
+    return r.message;
   });
+
+  await checkCounts(deps.baseline, counts, degraded);
 
   const alerts = await runStep("alerts", async () => {
     const r = await deps.releaseAlerts();

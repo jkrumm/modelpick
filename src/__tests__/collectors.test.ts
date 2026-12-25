@@ -24,8 +24,7 @@ import { collectModelsDev } from "../server/collectors/modelsdev.js";
 import { collectArtificialAnalysisSpeech } from "../server/collectors/artificialanalysis-speech.js";
 import { arenaDisplayToSlug, collectLmarena } from "../server/collectors/lmarena.js";
 
-// Only the lmarena parquet fallback reads parquet. Unmocked behaviour (undefined) is an
-// unreadable file, which the collector must survive by moving on to /rows.
+// Only the lmarena collector reads parquet.
 vi.mock("hyparquet", () => ({ parquetReadObjects: vi.fn() }));
 
 const resolve = createIdResolver([
@@ -861,250 +860,55 @@ describe("benchmarkSaturation", () => {
 
 // ── lmarena ──────────────────────────────────────────────────────────────────
 
-function categoryOf(url: string): string | null {
-  const match = new URL(url).searchParams.get("where")?.match(/'([^']+)'/);
-  return match?.[1] ?? null;
+/** One parquet row of the `text`/`latest` split. */
+function arenaRow(overrides: { model_name: string; rating: number; vote_count?: number; category?: string }) {
+  return { vote_count: 1000, category: "overall", ...overrides };
 }
 
-function arenaRow(overrides: { model_name: string; rating: number; vote_count?: number }): {
-  row_idx: number;
-  row: Record<string, unknown>;
-} {
-  return {
-    row_idx: 0,
-    row: {
-      model_name: overrides.model_name,
-      organization: "anthropic",
-      license: "Proprietary",
-      rating: overrides.rating,
-      rating_lower: overrides.rating - 10,
-      rating_upper: overrides.rating + 10,
-      variance: 5,
-      vote_count: overrides.vote_count ?? 1000,
-      rank: 1,
-      category: "overall",
-      leaderboard_publish_date: "2026-09-01",
-    },
-  };
+function mockArena(rows: ReturnType<typeof arenaRow>[]): void {
+  vi.mocked(parquetReadObjects).mockResolvedValue(rows as never);
+  fetchMock.mockImplementation(async () => new Response(new ArrayBuffer(8)));
 }
 
 describe("collectLmarena", () => {
   const resolveArena = createIdResolver(["claude-sonnet-4-6", "claude-opus-4-6"]);
 
-  it("paginates a category until num_rows_total is covered", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const category = categoryOf(String(input));
-      const offset = Number(new URL(String(input)).searchParams.get("offset"));
-      if (category !== "overall") return jsonResponse({ rows: [], num_rows_total: 0 });
-      if (offset === 0) {
-        return jsonResponse({
-          rows: [arenaRow({ model_name: "claude-sonnet-4-6", rating: 1500 })],
-          num_rows_total: 150,
-        });
-      }
-      return jsonResponse({
-        rows: [arenaRow({ model_name: "claude-opus-4-6", rating: 1600 })],
-        num_rows_total: 150,
-      });
-    });
-
-    vi.useFakeTimers();
-    const promise = collectLmarena(resolveArena);
-    await vi.runAllTimersAsync(); // the inter-page delay
-    const result = await promise;
-    vi.useRealTimers();
-
-    const overall = result.metrics.filter((m) => m.metric === "arena_elo");
-    expect(overall.map((m) => m.model_id).toSorted()).toEqual([
-      "claude-opus-4-6",
-      "claude-sonnet-4-6",
+  it("reads every category from one parquet file", async () => {
+    mockArena([
+      arenaRow({ model_name: "claude-sonnet-4-6", rating: 1500 }),
+      arenaRow({ model_name: "claude-opus-4-6-high", rating: 1650, category: "creative_writing" }),
+      arenaRow({ model_name: "unknown-model", rating: 1200 }),
     ]);
-    // high vote_count (default 1000) — high-confidence tier
-    expect(overall.find((m) => m.model_id === "claude-sonnet-4-6")?.confidence).toBe(0.85);
-  });
 
-  it("retries the 'index is loading' error on /filter, falls back to parquet then /rows, and yields nothing when all stay down", async () => {
-    vi.useFakeTimers();
-    let filterCalls = 0;
-    let rowsCalls = 0;
-    let parquetCalls = 0;
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const url = new URL(String(input));
-      if (url.hostname === "huggingface.co") parquetCalls++;
-      else if (url.pathname === "/rows") rowsCalls++;
-      else filterCalls++;
-      return jsonResponse({
-        error: "the dataset index is loading, this may take longer than usual",
-      });
-    });
+    const result = await collectLmarena(resolveArena);
 
-    const promise = collectLmarena(resolveArena);
-    await vi.runAllTimersAsync();
-    const result = await promise;
-
-    expect(result.metrics).toHaveLength(0);
-    // The first /filter page never succeeds (initial attempt + two retries), so
-    // the collector switches to /rows once instead of retrying every category.
-    expect(filterCalls).toBe(3);
-    expect(parquetCalls).toBe(3);
-    expect(rowsCalls).toBe(3);
-    vi.useRealTimers();
-  });
-
-  it("falls back to the parquet export when /filter and /rows are down (the 501 outage)", async () => {
-    vi.useFakeTimers();
-    let rowsCalls = 0;
-    const flat = (model_name: string, rating: number, category: string): unknown => {
-      const { row } = arenaRow({ model_name, rating });
-      return { ...row, category };
-    };
-    vi.mocked(parquetReadObjects).mockResolvedValue([
-      flat("claude-sonnet-4-6", 1500, "overall"),
-      flat("claude-opus-4-6-high", 1650, "creative_writing"),
-      flat("unknown-model", 1200, "overall"),
-    ] as never);
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const url = new URL(String(input));
-      if (url.hostname === "huggingface.co") {
-        return {
-          ok: true,
-          status: 200,
-          arrayBuffer: async () => new ArrayBuffer(8),
-        } as unknown as Response;
-      }
-      if (url.pathname === "/rows") rowsCalls++;
-      return new Response("Job has been terminated", { status: 501 });
-    });
-
-    const promise = collectLmarena(resolveArena);
-    await vi.runAllTimersAsync();
-    const result = await promise;
-    vi.useRealTimers();
-
-    expect(rowsCalls).toBe(0); // the parquet file answered, so /rows is never walked
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.metrics.map((m) => `${m.metric}/${m.model_id}`).toSorted()).toEqual([
       "arena_creative_writing/claude-opus-4-6",
       "arena_elo/claude-sonnet-4-6",
     ]);
+    expect(result.metrics.find((m) => m.metric === "arena_elo")?.confidence).toBe(0.85);
     expect(result.unmatched.map((u) => u.externalId)).toEqual(["unknown-model"]);
   });
 
-  it("keeps the pages that succeeded when a later page fails", async () => {
+  it("retries an unavailable file and yields nothing when it stays down", async () => {
     vi.useFakeTimers();
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const category = categoryOf(String(input));
-      const offset = Number(new URL(String(input)).searchParams.get("offset"));
-      if (category !== "overall") return jsonResponse({ rows: [], num_rows_total: 0 });
-      if (offset === 0) {
-        return jsonResponse({
-          rows: [arenaRow({ model_name: "claude-sonnet-4-6", rating: 1500 })],
-          num_rows_total: 150,
-        });
-      }
-      return jsonResponse({ error: "the dataset index is loading" });
-    });
+    fetchMock.mockImplementation(async () => new Response("Job has been terminated", { status: 504 }));
 
     const promise = collectLmarena(resolveArena);
     await vi.runAllTimersAsync();
     const result = await promise;
-
-    // The second page is lost; the first page's model survives rather than the
-    // whole category being discarded.
-    expect(result.metrics.filter((m) => m.metric === "arena_elo").map((m) => m.model_id)).toEqual([
-      "claude-sonnet-4-6",
-    ]);
     vi.useRealTimers();
-  });
 
-  describe("/rows fallback", () => {
-    const fixtureRows = [
-      { model_name: "claude-sonnet-4-6", rating: 1500, category: "overall" },
-      { model_name: "claude-opus-4-6", rating: 1600, category: "overall" },
-      { model_name: "claude-opus-4-6-high", rating: 1650, category: "creative_writing" },
-      { model_name: "claude-sonnet-4-6", rating: 1400, category: "german", vote_count: 200 },
-      { model_name: "claude-opus-4-6", rating: 1300, category: "coding", vote_count: 50 },
-      { model_name: "unknown-model", rating: 1200, category: "overall" },
-    ].map((r) => {
-      const base = arenaRow(r);
-      return { ...base, row: { ...base.row, category: r.category } };
-    });
-
-    // Real pages hold 100 rows; two per page here with a 250-row total makes the
-    // loop walk three pages (the rest of the fixture split is empty).
-    function pageOf(page: number): { rows: unknown[]; num_rows_total: number } {
-      return { rows: fixtureRows.slice(page * 2, page * 2 + 2), num_rows_total: 250 };
-    }
-
-    async function run(
-      handler: (url: URL) => Response | Promise<Response>,
-    ): Promise<Awaited<ReturnType<typeof collectLmarena>>> {
-      vi.useFakeTimers();
-      fetchMock.mockImplementation(async (input: RequestInfo | URL) =>
-        handler(new URL(String(input))),
-      );
-      const promise = collectLmarena(resolveArena);
-      await vi.runAllTimersAsync();
-      const result = await promise;
-      vi.useRealTimers();
-      return result;
-    }
-
-    const filterHandler = (url: URL): Response => {
-      const category = categoryOf(url.toString());
-      const offset = Number(url.searchParams.get("offset"));
-      const matching = fixtureRows.filter((r) => r.row.category === category);
-      return jsonResponse({
-        rows: matching.slice(offset, offset + 100),
-        num_rows_total: matching.length,
-      });
-    };
-
-    it("produces the same metrics as the /filter path when /filter returns 500", async () => {
-      const viaFilter = await run(filterHandler);
-      const viaRows = await run((url) => {
-        if (url.pathname === "/filter") return new Response("auth check failed", { status: 500 });
-        return jsonResponse(pageOf(Number(url.searchParams.get("offset")) / 100));
-      });
-
-      expect(viaFilter.metrics.length).toBeGreaterThan(0);
-      const key = (m: { metric: string; model_id: string }): string => `${m.metric}/${m.model_id}`;
-      expect(viaRows.metrics.toSorted((a, b) => key(a).localeCompare(key(b)))).toEqual(
-        viaFilter.metrics.toSorted((a, b) => key(a).localeCompare(key(b))),
-      );
-      expect(viaRows.unmatched).toEqual(viaFilter.unmatched);
-    });
-
-    it("keeps the /rows pages already fetched when a later page fails", async () => {
-      const result = await run((url) => {
-        if (url.pathname === "/filter") return new Response("auth check failed", { status: 500 });
-        const page = Number(url.searchParams.get("offset")) / 100;
-        if (page >= 1) return new Response("boom", { status: 500 });
-        return jsonResponse({ rows: fixtureRows.slice(0, 3), num_rows_total: 250 });
-      });
-
-      // page 0 survives (overall: sonnet + opus + unknown, creative_writing: opus-high)
-      expect(
-        result.metrics
-          .filter((m) => m.metric === "arena_elo")
-          .map((m) => m.model_id)
-          .toSorted(),
-      ).toEqual(["claude-opus-4-6", "claude-sonnet-4-6"]);
-      expect(result.metrics.filter((m) => m.metric === "arena_creative_writing")).toHaveLength(1);
-    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.metrics).toHaveLength(0);
   });
 
   it("resolves a hyphenated effort suffix, keeping the higher-rated variant", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const category = categoryOf(String(input));
-      if (category !== "creative_writing") return jsonResponse({ rows: [], num_rows_total: 0 });
-      return jsonResponse({
-        rows: [
-          arenaRow({ model_name: "claude-opus-4-6", rating: 1484.3 }),
-          arenaRow({ model_name: "claude-opus-4-6-high", rating: 1504.7 }),
-        ],
-        num_rows_total: 2,
-      });
-    });
+    mockArena([
+      arenaRow({ model_name: "claude-opus-4-6", rating: 1484.3, category: "creative_writing" }),
+      arenaRow({ model_name: "claude-opus-4-6-high", rating: 1504.7, category: "creative_writing" }),
+    ]);
 
     const result = await collectLmarena(resolveArena);
     const cw = result.metrics.filter((m) => m.metric === "arena_creative_writing");
@@ -1115,40 +919,17 @@ describe("collectLmarena", () => {
   });
 
   it("leaves a genuine -max model name intact when it resolves directly", async () => {
-    const resolveMax = createIdResolver(["qwen3.8-max"]);
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const category = categoryOf(String(input));
-      if (category !== "overall") return jsonResponse({ rows: [], num_rows_total: 0 });
-      return jsonResponse({
-        rows: [arenaRow({ model_name: "qwen3.8-max", rating: 1470 })],
-        num_rows_total: 1,
-      });
-    });
+    mockArena([arenaRow({ model_name: "qwen3.8-max", rating: 1470 })]);
 
-    const result = await collectLmarena(resolveMax);
-    expect(result.metrics.filter((m) => m.metric === "arena_elo")[0]?.model_id).toBe("qwen3.8-max");
+    const result = await collectLmarena(createIdResolver(["qwen3.8-max"]));
+    expect(result.metrics.find((m) => m.metric === "arena_elo")?.model_id).toBe("qwen3.8-max");
   });
 
   it("drops rows below the vote_count floor and lowers confidence under the high-confidence threshold", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const category = categoryOf(String(input));
-      if (category !== "overall") return jsonResponse({ rows: [], num_rows_total: 0 });
-      return jsonResponse({
-        rows: [
-          arenaRow({
-            model_name: "claude-sonnet-4-6",
-            rating: 1500,
-            vote_count: 50,
-          }), // below floor
-          arenaRow({
-            model_name: "claude-opus-4-6",
-            rating: 1600,
-            vote_count: 200,
-          }), // low confidence
-        ],
-        num_rows_total: 2,
-      });
-    });
+    mockArena([
+      arenaRow({ model_name: "claude-sonnet-4-6", rating: 1500, vote_count: 50 }),
+      arenaRow({ model_name: "claude-opus-4-6", rating: 1600, vote_count: 200 }),
+    ]);
 
     const result = await collectLmarena(resolveArena);
     const metrics = result.metrics.filter((m) => m.metric === "arena_elo");
@@ -1280,15 +1061,10 @@ describe("arenaDisplayToSlug", () => {
 
   it("lets a display-name row resolve to a catalog id", async () => {
     const resolveOpus = createIdResolver(["claude-opus-5-5"]);
-    fetchMock.mockImplementation(async () =>
-      jsonResponse({
-        rows: [
-          { row: { model_name: "Claude Opus 5.5 (High)", rating: 1516, vote_count: 900 } },
-          { row: { model_name: "Claude Opus 5.5 (Max)", rating: 1520, vote_count: 900 } },
-        ],
-        num_rows_total: 2,
-      }),
-    );
+    mockArena([
+      arenaRow({ model_name: "Claude Opus 5.5 (High)", rating: 1516, vote_count: 900 }),
+      arenaRow({ model_name: "Claude Opus 5.5 (Max)", rating: 1520, vote_count: 900 }),
+    ]);
     const result = await collectLmarena(resolveOpus);
     const elo = result.metrics.find((m) => m.metric === "arena_elo");
     expect(elo).toMatchObject({ model_id: "claude-opus-5-5", value: 1520 });

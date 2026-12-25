@@ -259,7 +259,7 @@ Contract: `src/server/efficiency/types.ts` (change it only together with Argo).
   older than 12 months is superseded with `supersededBy: null`. A version segment >= 20 is a mangled
   id (`claude-35-sonnet`) and is ignored. No alias table: a wrong hide is worse than a safe miss.
   Computed over every AA row, scored or not.
-- **Routes.** `agw routes --format json` (cached 5 min, stale on error; LLM routes only), each
+- **Routes.** `agw routes --format json` (cached 5 min; an expired table is served while one renewal runs; after a failed run no retry for 5 min; LLM routes only), each
   mapped `(model, effort)` -> AA slug. Missing effort never falls back to another effort
   (`variantSlug: null` + `reason`). `claude-*` = `subscription`, everything else `metered`.
 - **Known issue.** `coding_index` is null on every row of the AA free API since about 2026-10-28.
@@ -278,7 +278,8 @@ are not recorded and re-evaluated every run, so a lineage that crosses the bar l
   sits on the current intelligence-vs-costPerTask Pareto frontier. Kind `iu`: a listed IU llm id
   with no row whose name maps to one of those labs, that is not a residency twin (`-eu`) of a
   known id and not already covered by an `aa` push.
-- **Keys.** IU ids are stored as `iu:<id>`: an AA lineage slug can equal an IU id (`gpt-6-luna`) and the
+- **Keys.** An `aa` push that resolves to a listed IU id records that `iu:<id>` too, so no "Now on IU" push follows.
+  IU ids are stored as `iu:<id>`: an AA lineage slug can equal an IU id (`gpt-6-luna`) and the
   table's key is `lineage`. A listed IU id that resolves to a scored AA lineage reads "Now on IU" with its
   intelligence; one without a score reads "New on IU ... no AA score yet".
 - **Seeding is per kind.** With no `aa`/`seed` rows every scored lineage is recorded silently; with
@@ -298,7 +299,10 @@ are not recorded and re-evaluated every run, so a lineage that crosses the bar l
 `bun run refresh` runs `scripts/refresh.ts` locally: sync catalog → probe access → collect external
 metrics (models.dev, OpenRouter, ArtificialAnalysis + its speech lists, Epoch AI, LMArena) → release alerts. Steps are independent; one failure doesn't abort the rest, but the exit is 1.
 A collector that fails or returns 0 rows is a *degraded source*: its siblings' metrics are still
-persisted, the run exits 1 (`RefreshResult.degraded`). The agent runs under `jobrun`
+persisted, the run exits 1 (`RefreshResult.degraded`).
+The run is also degraded when the accessible llm count, or the non-null count of an AA variant feed
+field, falls below half of the last healthy run; the rows are stored anyway. Baselines live in
+`~/.local/state/modelpick/refresh-baseline.json` (delete it to accept a new level). The agent runs under `jobrun`
 (dotfiles: `--every 86400 --timeout 3600`, state in `~/.local/state/jobs/`), so a red run becomes
 a warden `job` item for this repo.
 Green tests ≠ working pipeline — confirm against live data after changes. On the mini the
@@ -321,16 +325,15 @@ first-party provider's row, else the median across resellers.
 
 ## Writing collector — LMArena
 
-`src/server/collectors/lmarena.ts` reads LMArena's official leaderboard export off the HF
-datasets-server (CC-BY 4.0) for `arena_{elo,creative_writing,german,instruction_following,coding}`.
+`src/server/collectors/lmarena.ts` reads LMArena's official leaderboard export from Hugging Face
+(CC-BY 4.0), one parquet file of the `text`/`latest` split, for
+`arena_{elo,creative_writing,german,instruction_following,coding}`.
 The dataset names rows with display names (`Claude Opus 5.5 (High)`); `arenaDisplayToSlug` drops the
 parenthetical variants and hyphenates. EQ-Bench is gone (Claude judging Claude): **the `writing`
 dimension scores Arena only.** Full argument, and the German gap (nothing public
 scores German prose quality): [`docs/decisions/writing-model.md`](./decisions/writing-model.md).
 
-The HF datasets-server answers "index is loading" as an HTTP 500 mid-pagination, so the
-collector retries and then **keeps the pages it got** — a partial arena pull is incomplete,
-never wrong.
+A file that stays unavailable after two retries yields no rows, which degrades the run.
 
 ## Model-choice inputs
 

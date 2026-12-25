@@ -4,6 +4,7 @@ import { collectArtificialAnalysisSpeech } from "../src/server/collectors/artifi
 import { collectModelsDev } from "../src/server/collectors/modelsdev.js";
 import { collectEpoch } from "../src/server/collectors/epoch.js";
 import { collectLmarena } from "../src/server/collectors/lmarena.js";
+import { runCollect } from "../src/server/refresh.js";
 import { createIdResolver } from "../src/server/collectors/normalize.js";
 import { upsertAaVariants } from "../src/server/efficiency/store.js";
 import { db, client } from "../src/db/index.js";
@@ -13,59 +14,33 @@ import { insertMetrics } from "../src/server/metrics-store.js";
 const catalog = await db.select({ id: models.id }).from(models);
 const resolve = createIdResolver(catalog.map((m) => m.id));
 
-const collectors = [
-  ["openrouter", collectOpenRouter],
-  ["artificialanalysis", collectArtificialAnalysis],
-  ["aa-speech", collectArtificialAnalysisSpeech],
-  ["modelsdev", collectModelsDev],
-  ["epoch", collectEpoch],
-  ["lmarena", collectLmarena],
-] as const;
+const degraded: string[] = [];
+const { message, unmatched } = await runCollect(
+  {
+    collectOpenRouter: () => collectOpenRouter(resolve),
+    collectArtificialAnalysis: () => collectArtificialAnalysis(resolve),
+    collectAaSpeech: () => collectArtificialAnalysisSpeech(resolve),
+    collectModelsDev: () => collectModelsDev(resolve),
+    collectEpoch: () => collectEpoch(resolve),
+    collectLmarena: () => collectLmarena(resolve),
+    insertMetrics,
+    upsertAaVariants: (rows) => upsertAaVariants(rows),
+  },
+  degraded,
+);
 
-const settled = await Promise.allSettled(collectors.map(([, run]) => run(resolve)));
-
-// Pair each outcome with its collector name; a failed one is logged by name and the
-// successful ones are still persisted, mirroring the daily refresh.
-const failed: string[] = [];
-const results = settled.flatMap((outcome, i) => {
-  const name = collectors[i]![0];
-  if (outcome.status === "fulfilled") return [{ name, result: outcome.value }];
-  console.error(`[collect] ${name} FAILED: ${String(outcome.reason)}`);
-  failed.push(name);
-  return [];
-});
-
-const allMetrics = results.flatMap((r) => r.result.metrics);
-const allUnmatched = results.flatMap((r) => r.result.unmatched);
-
-if (allMetrics.length > 0) {
-  await insertMetrics(allMetrics);
-}
-
-const aaVariants = results.flatMap((r) => r.result.aaVariants ?? []);
-if (aaVariants.length > 0) {
-  await upsertAaVariants(aaVariants);
-  console.log(`[collect] upserted ${aaVariants.length} AA variants`);
-}
-
-console.log(`[collect] inserted ${allMetrics.length} metric snapshots`);
-
-if (allUnmatched.length > 0) {
-  console.log(`[collect] ${allUnmatched.length} unmatched external models (new discovery candidates):`);
-  for (const u of allUnmatched) {
+if (unmatched.length > 0) {
+  console.log(`[collect] ${unmatched.length} unmatched external models (new discovery candidates):`);
+  for (const u of unmatched) {
     console.log(`  ${u.externalId} — ${u.name}`);
   }
 }
 
-console.log(
-  `[collect] ${results
-    .map(({ name, result }) => `${name}: ${result.metrics.length} metrics, ${result.unmatched.length} unmatched`)
-    .join(" | ")}`,
-);
+console.log(`[collect] ${message}`);
 
 await client.end();
 
-if (failed.length > 0) {
-  console.error(`[collect] failed collectors: ${failed.join(", ")}`);
+if (degraded.length > 0) {
+  console.error(`[collect] degraded sources: ${degraded.join(", ")}`);
   process.exit(1);
 }

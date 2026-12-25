@@ -278,6 +278,32 @@ describe("runReleaseAlerts", () => {
   });
 });
 
+describe("release push for a listed IU id", () => {
+  async function twoRuns(listed: boolean) {
+    const pub = vi.fn().mockResolvedValue("sent");
+    let listedNow = listed;
+    const sim = simulate({
+      variants: () => [variant("gpt-9", "gpt-9")],
+      models: () => [model("llama-1"), model("gpt-9", { iu_listed: listedNow })],
+      publish: pub,
+    });
+    sim.table.set("old", "seed");
+    sim.table.set(iuKey("llama-1"), "iu_seed");
+    const first = await sim.run();
+    listedNow = true;
+    const second = await sim.run();
+    return { first: first.published, second: second.published };
+  }
+
+  it("sends no second 'Now on IU' push on the next run", async () => {
+    expect(await twoRuns(true)).toEqual({ first: 1, second: 0 });
+  });
+
+  it("keeps the later push for an id that was not listed yet", async () => {
+    expect(await twoRuns(false)).toEqual({ first: 1, second: 1 });
+  });
+});
+
 describe("publish", () => {
   it("prints in dry mode and skips quietly without NTFY_URL", async () => {
     vi.stubEnv("MODELPICK_NOTIFY_DRY", "1");

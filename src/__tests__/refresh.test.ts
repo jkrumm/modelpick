@@ -1,6 +1,10 @@
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it, expect, vi } from "bun:test";
 import { runRefresh } from "../server/refresh.js";
 import type { RefreshDeps } from "../server/refresh.js";
+import { createBaselineStore, type Counts } from "../server/refresh-health.js";
 
 const baseMetric = {
   model_id: "m1",
@@ -10,9 +14,21 @@ const baseMetric = {
   confidence: 1,
 };
 
+const memoryBaseline = (initial: Counts = {}) => {
+  const store = {
+    counts: initial,
+    load: async () => store.counts,
+    save: async (counts: Counts) => {
+      store.counts = counts;
+    },
+  };
+  return store;
+};
+
 const makeDeps = (overrides: Partial<RefreshDeps> = {}): RefreshDeps => ({
   syncCatalog: vi.fn().mockResolvedValue({ total: 3, added: ["a"], removed: [] }),
-  probe: vi.fn().mockResolvedValue([{ accessible: true }, { accessible: false }]),
+  probe: vi.fn().mockResolvedValue([{ accessible: true, modality: "llm" }, { accessible: false, modality: "llm" }]),
+  baseline: memoryBaseline(),
   collectOpenRouter: vi.fn().mockResolvedValue({ metrics: [baseMetric], unmatched: [] }),
   collectArtificialAnalysis: vi.fn().mockResolvedValue({ metrics: [baseMetric], unmatched: [] }),
   collectEpoch: vi.fn().mockResolvedValue({ metrics: [baseMetric], unmatched: [] }),
@@ -222,5 +238,63 @@ describe("runRefresh", () => {
     const result = await runRefresh(deps);
     expect(result.alerts.ok).toBe(false);
     expect(result.degraded).toEqual(["release-alerts"]);
+  });
+});
+
+describe("runRefresh count baseline", () => {
+  const llm = (n: number) =>
+    vi.fn().mockResolvedValue(Array.from({ length: n }, () => ({ accessible: true, modality: "llm" })));
+  const variant = { slug: "s", name: "S", lineage: "s", effort: "default" as const, creator: "C", intelligence: 1 };
+  const aa = (n: number) =>
+    vi.fn().mockResolvedValue({
+      metrics: [baseMetric],
+      unmatched: [],
+      aaVariants: Array.from({ length: 10 }, (_, i) => ({ ...variant, intelligence: i < n ? 1 : null })),
+    });
+
+  it("degrades below half of the accessible llm count, and stays red on a second bad day", async () => {
+    const baseline = memoryBaseline();
+    await runRefresh(makeDeps({ baseline, probe: llm(10) }));
+    expect((await runRefresh(makeDeps({ baseline, probe: llm(5) }))).allOk).toBe(true);
+    for (let day = 0; day < 2; day++) {
+      const bad = await runRefresh(makeDeps({ baseline, probe: llm(2) }));
+      expect(bad.degraded).toEqual(["low accessible llm 2 (healthy 5)"]);
+      expect(bad.allOk).toBe(false);
+    }
+  });
+
+  it("degrades below half of a feed field's count, still storing the rows, twice", async () => {
+    const baseline = memoryBaseline();
+    await runRefresh(makeDeps({ baseline, collectArtificialAnalysis: aa(10) }));
+    for (let day = 0; day < 2; day++) {
+      const deps = makeDeps({ baseline, collectArtificialAnalysis: aa(4) });
+      const bad = await runRefresh(deps);
+      expect(bad.degraded).toEqual(["low intelligence 4 (healthy 10)"]);
+      expect(deps.upsertAaVariants).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("does not count non-llm or inaccessible probes", async () => {
+    const baseline = memoryBaseline();
+    await runRefresh(
+      makeDeps({
+        baseline,
+        probe: vi.fn().mockResolvedValue([
+          { accessible: true, modality: "tts" },
+          { accessible: false, modality: "llm" },
+        ]),
+      }),
+    );
+    expect(baseline.counts["accessible llm"]).toBe(0);
+  });
+
+  it("starts a baseline from a missing file and degrades on a corrupt one", async () => {
+    const path = join(await mkdtemp(join(tmpdir(), "baseline-")), "sub", "baseline.json");
+    const store = createBaselineStore(path);
+    expect(await store.load()).toEqual({});
+    await store.save({ a: 1 });
+    expect(await store.load()).toEqual({ a: 1 });
+    await writeFile(path, "{");
+    expect((await runRefresh(makeDeps({ baseline: store }))).degraded).toEqual(["baseline"]);
   });
 });

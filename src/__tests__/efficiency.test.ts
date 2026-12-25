@@ -276,6 +276,32 @@ describe("agw routes", () => {
     expect((await loadAgwRoutes(async () => raw)).error).toBeNull();
   });
 
+  it("answers from an expired table while its renewal hangs, one renewal at a time", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(0);
+    await loadAgwRoutes(async () => raw);
+    now.mockReturnValue(6 * 60_000);
+    const hanging = vi.fn(() => new Promise<string>(() => {}));
+    expect((await loadAgwRoutes(hanging)).routes).toHaveLength(2);
+    expect((await loadAgwRoutes(hanging)).routes).toHaveLength(2);
+    expect(hanging).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
+  it("does not retry a failed run within 5 minutes", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    const failing = vi.fn(async (): Promise<string> => {
+      throw new Error("ENOENT");
+    });
+    await loadAgwRoutes(failing);
+    now.mockReturnValue(1_000_000 + 4 * 60_000);
+    expect((await loadAgwRoutes(failing)).error).toContain("ENOENT");
+    expect(failing).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(1_000_000 + 6 * 60_000);
+    await loadAgwRoutes(failing);
+    expect(failing).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
   it("reports an error with empty routes when agw never answered", async () => {
     const res = await loadAgwRoutes(async () => {
       throw new Error("ENOENT");
