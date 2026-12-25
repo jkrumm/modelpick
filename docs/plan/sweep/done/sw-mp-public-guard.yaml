@@ -4,6 +4,8 @@ prio: 20
 paths:
   - ".gitignore"
   - "Makefile"
+issue: 10625
+outcome: done
 facts:
   why: |-
     The repo is public, and more than 440 untracked files lie in it unignored: experiment transcripts and a tool config with a user id and a machine id. One git add -A would publish them. make web-restart takes any checkout and stamps the deployed sha before the health check.
