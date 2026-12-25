@@ -10,6 +10,8 @@ paths:
   - "src/server/collectors/normalize.ts"
   - "src/__tests__/probe.test.ts"
   - "src/__tests__/discover.test.ts"
+issue: 10621
+outcome: done
 facts:
   why: |-
     The probe folds "duplicate" ids by cutting any prefix before the slash. Each day it deletes the listed eu/deepseek-v4.1-flash the sync has just written, so that route is never probed (6 routes folded in the 2026-12-24 run). Replicate rows (openai/gpt-4o-transcribe, google/gemini-3.8-flash-tts) are folded into IU rows with their history, and stay gone until the next manual make models. Counted in the refresh log and the database on 2026-12-24.
