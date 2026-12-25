@@ -1,4 +1,5 @@
 import type { Modality } from "../../db/schema.js";
+import { rawFetch, type RawResponse } from "./client.js";
 
 // The IU gateway's Replicate route (`/replicate/v1`) proxies Replicate's own
 // native catalog + prediction API, distinct from the per-provider IU-native
@@ -72,16 +73,18 @@ function nextCursorParam(nextUrl: string | null): string | null {
 
 /** Walks the full Replicate catalog, returning only routed (`is_official`) models. */
 export async function fetchReplicateCatalog(): Promise<ReplicateModel[]> {
-  const key = process.env["IU_API_KEY"] ?? "";
   const results: ReplicateModel[] = [];
   let url: string | null = `${replicateBase()}/models`;
 
   while (url) {
-    const resp = await fetch(url, { headers: { Authorization: `Bearer ${key}` } });
+    const resp = await rawFetch(url);
+    if (resp.status === "timeout" || resp.status === 0) {
+      throw new Error(`Replicate /models failed: ${resp.body}`);
+    }
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`Replicate /models returned HTTP ${resp.status}`);
     }
-    const page = (await resp.json()) as ReplicatePage;
+    const page = JSON.parse(resp.body) as ReplicatePage;
     for (const raw of page.results) {
       if (raw.is_official === true) {
         results.push(toReplicateModel(raw));
@@ -141,35 +144,20 @@ export function classifyReplicateModality(m: ReplicateModel): Modality | null {
   return null;
 }
 
+/** What classifyProbe needs of an answer; a timeout stays distinguishable from other failures. */
+type ReplicateProbeResponse = Pick<RawResponse, "status" | "body">;
+
 async function postPrediction(
   model_id: string,
   input: Record<string, string>,
-): Promise<{ status: number; body: string }> {
-  const key = process.env["IU_API_KEY"] ?? "";
-  const url = `${replicateBase()}/models/${model_id}/predictions`;
-
-  let resp: Response;
-  try {
-    resp = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
-        Prefer: "wait",
-      },
-      body: JSON.stringify({ input }),
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    });
-  } catch (err) {
-    const name = err instanceof Error ? err.name : "";
-    if (name === "TimeoutError" || name === "AbortError") {
-      return { status: 0, body: "probe timed out" };
-    }
-    return { status: 0, body: err instanceof Error ? err.message : String(err) };
-  }
-
-  const body = await resp.text();
-  if (resp.status >= 200 && resp.status < 300) {
+): Promise<ReplicateProbeResponse> {
+  const { status, body } = await rawFetch(`${replicateBase()}/models/${model_id}/predictions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Prefer: "wait" },
+    body: JSON.stringify({ input }),
+    signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+  });
+  if (status !== "timeout" && status >= 200 && status < 300) {
     try {
       const parsed = JSON.parse(body) as { status?: string; error?: unknown };
       if (parsed.status === "failed") {
@@ -183,7 +171,7 @@ async function postPrediction(
       // non-JSON success body — pass through as-is
     }
   }
-  return { status: resp.status, body };
+  return { status, body };
 }
 
 export interface ProbeReplicateOptions {
@@ -196,7 +184,7 @@ export interface ProbeReplicateOptions {
  *  alternate input key on a 422 (wrong input shape). */
 export async function probeReplicate(
   opts: ProbeReplicateOptions,
-): Promise<{ status: number; body: string }> {
+): Promise<ReplicateProbeResponse> {
   const { model_id, modality, audioDataUri } = opts;
 
   if (modality === "tts") {

@@ -24,7 +24,7 @@ import { db, client } from "../src/db/index.js";
 import { models } from "../src/db/schema.js";
 import { insertMetrics } from "../src/server/metrics-store.js";
 
-// Resolver is built at collect time (after the probe step has merged in any new
+// Resolver is built at collect time (after the catalog step has merged in any new
 // IU models) so leaderboard ids reconcile against the full current catalog.
 async function buildResolver() {
   const catalog = await db.select({ id: models.id }).from(models);

@@ -7,7 +7,7 @@ import type { ModelInsert } from "./schema.js";
  * (provider "other"), so the id is the only reliable signal: this table is the
  * one place that says which ids are decision models and how each is reached.
  * IU's own decision list, `GET {IU_DECISIONS_BASE_URL}/models`, is the discovery
- * source for new ones (probe.ts warns about any id missing here).
+ * source for new ones (catalog-sync.ts warns about any id missing here).
  *
  * Pure data, no DB or network import — `classifyModality` (discover.ts), the seed
  * and the decision client all read it.

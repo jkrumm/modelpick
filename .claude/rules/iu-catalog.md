@@ -23,4 +23,6 @@ real access and residency.
 **`/models` is not complete.** `HIDDEN_CALLABLE` in `src/server/iu/catalog.ts` lists ids that
 are callable and billed but in no leg (start: `claude-haiku-5-5-eu`); add one only after
 `make probe` proves it callable. An id in no leg gets `iu_listed=false`
-from the sync; rows are never deleted.
+from the sync; rows are never deleted. The sync is the only discovery: the probe adds no listed id and folds
+none. Spellings of one model (`MiniMaxAI/MiniMax-M3`, `minimax-m3`) keep a row each, and
+`createIdResolver` (`src/server/collectors/normalize.ts`) sends all their leaderboard metrics to the bare, lower-case id.

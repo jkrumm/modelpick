@@ -125,29 +125,62 @@ function tokenSet(id: string): string {
   return canon(id).split("-").filter(Boolean).toSorted().join("-");
 }
 
+/** Splits a `vendor/` prefix off. `eu/` is a hosting region, not a vendor: it stays, so the
+ *  EU route never counts as a spelling of the global one. */
+function splitVendor(id: string): { vendor: string | null; rest: string } {
+  const slash = id.indexOf("/");
+  if (slash === -1 || id.slice(0, slash).toLowerCase() === "eu") return { vendor: null, rest: id };
+  return { vendor: id.slice(0, slash), rest: id.slice(slash + 1) };
+}
+
+/** The same for ids that differ only by vendor prefix or case. */
+function spellingKey(id: string): string {
+  return splitVendor(id).rest.toLowerCase();
+}
+
+/** Which catalog id keeps a contested slot: the plain route before its `-eu` / `eu/` / `-fast`
+ *  twin, bare before vendor-prefixed, shorter, lower-case, then code-unit order. A total order,
+ *  so the winner never depends on the order the catalog was read in. */
+function byPreference(a: string, b: string): number {
+  const isTwin = (id: string) => /^eu\/|-(eu|fast)$/i.test(id);
+  return (
+    Number(isTwin(a)) - Number(isTwin(b)) ||
+    Number(splitVendor(a).vendor !== null) - Number(splitVendor(b).vendor !== null) ||
+    a.length - b.length ||
+    Number(a !== a.toLowerCase()) - Number(b !== b.toLowerCase()) ||
+    (a < b ? -1 : Number(a > b))
+  );
+}
+
 /**
  * Builds a resolver mapping an external (leaderboard) model id to a local catalog
  * id. Strategy, most precise first: exact → provider-prefix-stripped exact →
- * canonical-form equality → token-set equality. Precomputes indexes once so each
- * lookup is O(1)-ish over a few hundred external ids.
+ * canonical-form equality → token-set equality. An exact match still yields the
+ * preferred spelling (`MiniMaxAI/MiniMax-M3` → `minimax-m3` when the catalog holds
+ * both), so one model's metrics never split across two rows. Precomputes indexes once
+ * so each lookup is O(1)-ish over a few hundred external ids.
  */
-export function createIdResolver(knownIds: string[]): IdResolver {
+export function createIdResolver(knownIds: readonly string[]): IdResolver {
   const exact = new Set(knownIds);
+  const bySpelling = new Map<string, string>();
   const byCanon = new Map<string, string>();
   const byTokenSet = new Map<string, string>();
-  for (const id of knownIds) {
-    // First writer wins so the shortest/cleanest id keeps the slot for collisions.
+  // Best id first, and the first writer keeps the slot.
+  for (const id of [...knownIds].toSorted(byPreference)) {
+    const spelling = spellingKey(id);
+    if (!bySpelling.has(spelling)) bySpelling.set(spelling, id);
     const c = canon(id);
     if (c && !byCanon.has(c)) byCanon.set(c, id);
     const ts = tokenSet(id);
     if (ts && !byTokenSet.has(ts)) byTokenSet.set(ts, id);
   }
+  const preferredSpelling = (id: string): string => bySpelling.get(spellingKey(id)) ?? id;
 
   return (externalId: string): string | null => {
-    if (exact.has(externalId)) return externalId;
+    if (exact.has(externalId)) return preferredSpelling(externalId);
     if (externalId.includes("/")) {
       const stripped = externalId.split("/").slice(1).join("/");
-      if (exact.has(stripped)) return stripped;
+      if (exact.has(stripped)) return preferredSpelling(stripped);
     }
     return byCanon.get(canon(externalId)) ?? byTokenSet.get(tokenSet(externalId)) ?? null;
   };

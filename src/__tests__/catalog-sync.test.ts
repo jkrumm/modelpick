@@ -96,6 +96,22 @@ describe("syncCatalog", () => {
     expect(existsSync(`${snapshotPath}.tmp`)).toBe(false);
   });
 
+  it("warns about a decision model the registry does not know, and catalogs it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const models = ["jev-preview", "gpt-6-luna", "brand-new-decider"].map((name) => ({ name }));
+    mockLegs({ decisions: new Response(JSON.stringify({ models }), { status: 200 }) });
+    await syncCatalog({ db, snapshotPath });
+
+    const warnings = warn.mock.calls.map((c) => String(c[0]));
+    warn.mockRestore();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('"brand-new-decider"');
+    expect((await listedRows()).get("brand-new-decider")).toMatchObject({
+      modality: "decision",
+      iu_listed: true,
+    });
+  });
+
   it.each([
     ["a leg errors", { gemini: new Response("nope", { status: 404 }) }],
     ["a leg is empty", { anthropic: new Response(JSON.stringify({ data: [] }), { status: 200 }) }],

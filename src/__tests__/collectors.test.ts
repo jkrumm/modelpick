@@ -89,6 +89,34 @@ describe("createIdResolver", () => {
   it("returns exact match for STT model", () => {
     expect(resolve("whisper")).toBe("whisper");
   });
+
+  // Each case runs in both input orders: the winner must not depend on the catalog's row order.
+  it.each<[string, string[], string, string]>([
+    ["bare over an exact prefixed match", ["MiniMaxAI/MiniMax-M3", "minimax-m3"], "MiniMaxAI/MiniMax-M3", "minimax-m3"],
+    ["lower-case for a mixed-case name", ["MiniMaxAI/MiniMax-M3", "minimax-m3"], "MiniMax-M3", "minimax-m3"],
+    ["lower-case over an exact mixed-case match", ["GPT-5.5", "gpt-5.5"], "GPT-5.5", "gpt-5.5"],
+    [
+      "a dated id over its shorter -eu twin",
+      ["claude-sonnet-4-5-eu", "claude-sonnet-4-5-20250929"],
+      "anthropic/claude-sonnet-4.5",
+      "claude-sonnet-4-5-20250929",
+    ],
+    [
+      "bare over a shorter vendor-prefixed id",
+      ["google/gemini-3.1-flash-tts", "gemini-3.1-flash-tts-preview"],
+      "gemini-3-1-flash-tts",
+      "gemini-3.1-flash-tts-preview",
+    ],
+    ["the shorter of two bare ids", ["gpt-5.4-2026-03-05", "gpt-5.4"], "gpt-5-4", "gpt-5.4"],
+    ["the plain route over -fast on a token-set match", ["glm-flash-5-fast", "glm-flash-5-preview"], "glm-5-flash", "glm-flash-5-preview"],
+    ["an -eu id as itself", ["gemini-3.5-flash", "gemini-3.5-flash-eu"], "gemini-3.5-flash-eu", "gemini-3.5-flash-eu"],
+    ["a -fast id as itself", ["Qwen/Qwen3-32B", "Qwen/Qwen3-32B-fast"], "Qwen/Qwen3-32B-fast", "Qwen/Qwen3-32B-fast"],
+    ["an eu/ id as itself", ["deepseek-v4.1-flash", "eu/deepseek-v4.1-flash"], "eu/deepseek-v4.1-flash", "eu/deepseek-v4.1-flash"],
+    ["the global route over its eu/ twin", ["deepseek-v4.1-flash-20261214", "eu/deepseek-v4.1-flash"], "deepseek/deepseek-v4-1-flash", "deepseek-v4.1-flash-20261214"],
+  ])("prefers %s", (_name, ids, externalId, expected) => {
+    expect(createIdResolver(ids)(externalId)).toBe(expected);
+    expect(createIdResolver(ids.toReversed())(externalId)).toBe(expected);
+  });
 });
 
 // ── versionOf ─────────────────────────────────────────────────────────────────

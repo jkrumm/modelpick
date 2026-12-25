@@ -30,14 +30,9 @@ const SOURCE = {
 
 const PIN_LINEAGES = new Map(Object.entries(SNAPSHOT_PINS).map(([id, slug]) => [slug, id]));
 
-/** Shortest id first, so a residency twin (`-eu`) never wins a canonical-form collision. */
-function byLengthThenAlpha(a: string, b: string): number {
-  return a.length - b.length || a.localeCompare(b);
-}
-
 /** Lineage -> IU catalog id, pins first, then the shared leaderboard-id resolver. */
 export function createLineageResolver(llmIds: readonly string[]): (lineage: string) => string | null {
-  const resolve = createIdResolver([...llmIds].toSorted(byLengthThenAlpha));
+  const resolve = createIdResolver(llmIds);
   return (lineage) => PIN_LINEAGES.get(lineage) ?? resolve(lineage);
 }
 

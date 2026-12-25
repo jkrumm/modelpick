@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import { db as defaultDb } from "../../db/index.js";
 import { models } from "../../db/schema.js";
-import { DECISION_CATALOG } from "../../db/decision-models.js";
+import { DECISION_CATALOG, isKnownDecisionName } from "../../db/decision-models.js";
 import { IU_CATALOG } from "../../db/iu-catalog.js";
 import { IU_CATALOG_SNAPSHOT_PATH } from "../snapshot-commit.js";
 import {
@@ -48,6 +48,13 @@ export async function syncCatalog(opts: CatalogSyncOptions = {}): Promise<Catalo
   assertLegsNonEmpty(listings);
   const catalog = mergeLegs(listings);
   if (catalog.length === 0) throw new Error("IU legs returned no models");
+
+  for (const name of new Set(listings.decisions)) {
+    if (isKnownDecisionName(name)) continue;
+    console.warn(
+      `[sync-catalog] decision model "${name}" is listed by IU but unregistered — add it to src/db/decision-models.ts`,
+    );
+  }
 
   const diff = diffCatalog(
     IU_CATALOG.map((m) => m.id),
