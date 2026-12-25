@@ -37,6 +37,10 @@ public/demos/*.wav
 # so a tracked copy goes dirty on every build or typecheck). `typecheck` regenerates it.
 src/routeTree.gen.ts
 
+# Experiment transcripts and a local CC-bench config: a public repo, never committed by accident
+.ccbench-config/
+docs/experiments/**/*.jsonl
+
 # German TTS comparison audio (manifest.json is tracked; synced to iumac)
 data/tts-compare/audio/
 data/stt-compare/audio/
