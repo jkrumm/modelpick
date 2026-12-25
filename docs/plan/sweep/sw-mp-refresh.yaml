@@ -24,7 +24,7 @@ facts:
     loadAgwRoutes answers from its kept table at once and renews it behind, one renewal at a time: today the efficiency read waits for the agw command whenever 5 minutes are over. Log one line when an efficiency build takes over 2 s, with ms per step (agw, database, build) and the event loop's use.
   acceptance: |-
     Tests for both thresholds (a second bad day stays red), and a two-run test of the alert. The ship gives the refresh time before and after for one run each, and the LMArena row counts (553 to 566 so far). make check passes.
-    p95 of the argo-api span "models GET /api/efficiency": 9.8 s over 14 days, 18.9 s on 24 December; and the count over 29.9 s, 13.
+    Tests too: an expired route table is answered while its renewal hangs, one renewal at a time, no retry of a failed run within 5 minutes. Baseline for later, not a gate: 13 argo-api spans "models GET /api/efficiency" over 29.9 s (14 days to 24 December).
   decided: |-
     Half of the last healthy run as the threshold: the sweep's.
   not: |-
