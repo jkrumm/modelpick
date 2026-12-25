@@ -1,7 +1,7 @@
 title: "A refresh turns red when a source or the models go quiet, and waits minutes less"
 kind: bug
 prio: 20
-after: [sw-mp-probe]
+after: [ sw-mp-probe ]
 paths:
   - "src/server/refresh.ts"
   - "src/server/collectors/lmarena.ts"
@@ -10,6 +10,8 @@ paths:
   - "src/server/efficiency/load.ts"
   - "scripts/collect.ts"
   - "scripts/refresh.ts"
+issue: 10999
+outcome: done
 facts:
   why: |-
     On 2026-09-10 43 of 354 models answered and the run said "3/3 steps ok". A field a source stops sending overwrites the stored value with null, and the variant leaves the feed. LMArena is read page by page with retries (503 to 639 s from probe to end on four of the last seven days), though one parquet file with the same rows takes the run to 22 to 24 s.
