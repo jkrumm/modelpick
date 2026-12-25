@@ -12,6 +12,7 @@ paths:
 facts:
   why: |-
     On 2026-09-10 43 of 354 models answered and the run said "3/3 steps ok". A field a source stops sending overwrites the stored value with null, and the variant leaves the feed. LMArena is read page by page with retries (503 to 639 s from probe to end on four of the last seven days), though one parquet file with the same rows takes the run to 22 to 24 s.
+    By record (10 to 24 December): 489 of 4,573 efficiency reads took over 5 s, 13 ran into the caller's 30 s limit, and all 13 had an agw call inside. It is not the only cause (221 slow reads had none), hence the line that names the step.
   what: |-
     Read at 20a941f. Every line was judged by a second reader (sweep of 2026-12-24); re-check each one before acting, and leave out what no longer holds.
     src/server/refresh.ts:66 and :93; src/server/efficiency/store.ts:28; src/server/collectors/lmarena.ts:118-289 with src/__tests__/collectors.test.ts:863-1129 and docs/pipelines.md:324-333.
@@ -19,8 +20,10 @@ facts:
     scripts/collect.ts:14-57 repeats the collect step of refresh.ts.
   change: |-
     Mark the run degraded when the accessible llm count, or the non-null count of a feed field, falls below half of the last healthy run; still store the rows. Keep that baseline per count in a JSON file under ~/.local/state/modelpick, not a new table (make deploy pushes no schema), passed through RefreshDeps from scripts/refresh.ts; a count below half leaves its baseline as it was, a missing file starts one. Read LMArena from the parquet file only, delete the paging. When a release push resolves to a listed IU id, record that IU key too (an unlisted id keeps its later push). After a failed agw call wait for the next cache period. Let collect.ts call the step of refresh.ts, still printing the unmatched ids.
+    loadAgwRoutes answers from its kept table at once and renews it behind, one renewal at a time: today the efficiency read waits for the agw command whenever 5 minutes are over. Log one line when an efficiency build takes over 2 s, with ms per step (agw, database, build) and the event loop's use.
   acceptance: |-
     Tests for both thresholds (a second bad day stays red), and a two-run test of the alert. The ship gives the refresh time before and after for one run each, and the LMArena row counts (553 to 566 so far). make check passes.
+    p95 of the argo-api span "models GET /api/efficiency": 9.8 s over 14 days, 18.9 s on 24 December; and the count over 29.9 s, 13.
   decided: |-
     Half of the last healthy run as the threshold: the sweep's.
   not: |-
