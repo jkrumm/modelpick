@@ -7,6 +7,7 @@ paths:
   - "src/server/collectors/lmarena.ts"
   - "src/server/alerts/releases.ts"
   - "src/server/efficiency/agw-routes.ts"
+  - "src/server/efficiency/load.ts"
   - "scripts/collect.ts"
   - "scripts/refresh.ts"
 facts:
