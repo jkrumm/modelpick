@@ -24,7 +24,7 @@ WEB_PLIST := $(HOME)/Library/LaunchAgents/$(WEB_LABEL).plist
 WEB_TMPL  := launchd/$(WEB_LABEL).plist.template
 WEB_URL   := http://localhost:7727
 # The commit the running dashboard was built from, stamped by web-setup and
-# web-restart right after the agent (re)starts; `make version` reads it back.
+# web-restart once web-check answers ok:true; `make version` reads it back.
 DEPLOYED_SHA := $(HOME)/.local/state/modelpick/deployed-sha
 STAMP_SHA    := mkdir -p "$(dir $(DEPLOYED_SHA))" && git rev-parse HEAD > "$(DEPLOYED_SHA)"
 
@@ -96,8 +96,8 @@ web-setup: main-checkout ## Build, then install + load the always-on dashboard L
 	@# bootout returns before teardown finishes; bootstrapping too early fails with error 5.
 	@for _ in $$(seq 20); do launchctl print "gui/$$(id -u)/$(WEB_LABEL)" >/dev/null 2>&1 || break; sleep 0.5; done
 	@launchctl bootstrap "gui/$$(id -u)" "$(WEB_PLIST)"
-	@$(STAMP_SHA)
 	@$(MAKE) --no-print-directory web-check
+	@$(STAMP_SHA)
 
 web-check: ## Is the web agent loaded, and is IT the thing serving :7727
 	@launchctl print "gui/$$(id -u)/$(WEB_LABEL)" 2>/dev/null | grep -E 'state =|last exit code|pid =' || { echo "✗ $(WEB_LABEL) not loaded — make web-setup"; exit 1; }
@@ -120,10 +120,10 @@ web-check: ## Is the web agent loaded, and is IT the thing serving :7727
 	echo "✗ $(WEB_URL)/api/health never answered ok:true — tail ~/Library/Logs/modelpick-web.err"; \
 	tail -n 20 "$(HOME)/Library/Logs/modelpick-web.err" 2>/dev/null; exit 1
 
-web-restart: build ## Rebuild and restart the dashboard without re-rendering the plist
+web-restart: main-checkout build ## Rebuild and restart the dashboard without re-rendering the plist
 	@launchctl kickstart -k "gui/$$(id -u)/$(WEB_LABEL)"
-	@$(STAMP_SHA)
 	@$(MAKE) --no-print-directory web-check
+	@$(STAMP_SHA)
 
 web-teardown: ## Unload + remove the dashboard LaunchAgent (logs kept)
 	@launchctl bootout "gui/$$(id -u)/$(WEB_LABEL)" 2>/dev/null || true
