@@ -51,12 +51,11 @@ const result = await runRefresh({
   collectT3Usage: () => collectT3Usage({ store: createT3Store() }),
 });
 
-// collectEpoch and syncCatalog rewrite tracked files; ship them so the unattended checkout
-// stays clean. Never throws — a git problem must not fail the refresh. The catalog snapshot
-// is committed only when its step succeeded (syncCatalog writes it last, after the DB).
-const gitDeps = createSnapshotCommitDeps(join(import.meta.dirname, ".."));
-await commitSnapshot(gitDeps);
+// syncCatalog rewrites a tracked file; ship it so the unattended checkout stays clean.
+// Never throws — a git problem must not fail the refresh. The catalog snapshot is
+// committed only when its step succeeded (syncCatalog writes it last, after the DB).
 if (result.catalog.ok) {
+  const gitDeps = createSnapshotCommitDeps(join(import.meta.dirname, ".."));
   await commitSnapshot(gitDeps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE);
 }
 

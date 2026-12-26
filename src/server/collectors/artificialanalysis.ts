@@ -26,15 +26,7 @@ interface AAPricing {
   price_1m_cache_write_tokens?: number | null;
 }
 
-// Legacy shape: every field is null on the live free endpoint since 2026-12 (moved to performance_v3).
-interface AAPerformance {
-  median_output_tokens_per_second?: number | null;
-  median_time_to_first_token_seconds?: number | null;
-  median_time_to_first_answer_token_seconds?: number | null;
-  median_end_to_end_response_time_seconds?: number | null;
-}
-
-// Current shape (live 2026-12-15): means instead of medians, no end-to-end time.
+// Live shape since 2026-12: means, no end-to-end time. The legacy `performance` object is all null.
 interface AAPerformanceV3 {
   mean_output_tokens_per_second?: number | null;
   mean_time_to_first_token_seconds?: number | null;
@@ -52,7 +44,6 @@ interface AAModel {
   } | null;
   evaluations?: AAEvaluations | null;
   pricing?: AAPricing | null;
-  performance?: AAPerformance | null;
   performance_v3?: AAPerformanceV3 | null;
 }
 
@@ -89,16 +80,14 @@ interface AASpeed {
   e2e_sec: number | null;
 }
 
-/** performance_v3 first, the legacy performance object as a fallback; e2e exists only in the legacy one. */
+/** Speed from performance_v3; it has no end-to-end time, so e2e_sec (column and feed field) stays null. */
 function speedOf(m: AAModel): AASpeed {
   const v3 = m.performance_v3;
-  const legacy = m.performance;
   return {
-    tps: num(v3?.mean_output_tokens_per_second) ?? num(legacy?.median_output_tokens_per_second),
-    ttft_sec: num(v3?.mean_time_to_first_token_seconds) ?? num(legacy?.median_time_to_first_token_seconds),
-    ttfat_sec:
-      num(v3?.mean_time_to_first_answer_token_seconds) ?? num(legacy?.median_time_to_first_answer_token_seconds),
-    e2e_sec: num(legacy?.median_end_to_end_response_time_seconds),
+    tps: num(v3?.mean_output_tokens_per_second),
+    ttft_sec: num(v3?.mean_time_to_first_token_seconds),
+    ttfat_sec: num(v3?.mean_time_to_first_answer_token_seconds),
+    e2e_sec: null,
   };
 }
 

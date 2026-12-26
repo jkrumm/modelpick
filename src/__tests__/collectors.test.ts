@@ -11,7 +11,6 @@ import {
   parseCsvRecords,
   parseBenchmarkIndex,
   stripEffortSuffix,
-  extractScores,
   extractScoreRows,
   metricsForRows,
   normalizeEffortLabel,
@@ -19,7 +18,6 @@ import {
   scoreSources,
   EPOCH_EXTRA_FILES,
 } from "../server/collectors/epoch.js";
-import { benchmarkSaturation } from "../server/collectors/epoch-benchmarks.js";
 import { collectModelsDev } from "../server/collectors/modelsdev.js";
 import { collectArtificialAnalysisSpeech } from "../server/collectors/artificialanalysis-speech.js";
 import { arenaDisplayToSlug, collectLmarena } from "../server/collectors/lmarena.js";
@@ -297,9 +295,9 @@ const AA_MODELS: unknown[] = [
       price_1m_input_tokens: 3.0,
       price_1m_output_tokens: 15.0,
     },
-    performance: {
-      median_output_tokens_per_second: 95.2,
-      median_time_to_first_token_seconds: 0.42,
+    performance_v3: {
+      mean_output_tokens_per_second: 95.2,
+      mean_time_to_first_token_seconds: 0.42,
     },
   },
   {
@@ -311,9 +309,9 @@ const AA_MODELS: unknown[] = [
       artificial_analysis_coding_index: null,
     },
     pricing: null,
-    performance: {
-      median_output_tokens_per_second: null,
-      median_time_to_first_token_seconds: 0.31,
+    performance_v3: {
+      mean_output_tokens_per_second: null,
+      mean_time_to_first_token_seconds: 0.31,
     },
   },
   {
@@ -322,19 +320,14 @@ const AA_MODELS: unknown[] = [
     name: "Unknown Model",
     evaluations: { artificial_analysis_intelligence_index: 60.0 },
     pricing: null,
-    performance: null,
+    performance_v3: null,
   },
   {
-    // Live shape since 2026-12: legacy performance all null, speed under performance_v3 as means.
     id: "5b0a6e0e-2b8e-4a39-9d0e-0f4c3f6c6a11",
     slug: "gemini-3-8-flash",
     name: "Gemini 3.8 Flash (High)",
     evaluations: { artificial_analysis_intelligence_index: 70.0 },
     pricing: null,
-    performance: {
-      median_output_tokens_per_second: null,
-      median_time_to_first_token_seconds: null,
-    },
     performance_v3: {
       mean_output_tokens_per_second: 180,
       mean_time_to_first_token_seconds: 0.9,
@@ -389,7 +382,7 @@ describe("collectArtificialAnalysis — free language endpoint", () => {
     expect(gptCoding).toBeUndefined();
   });
 
-  it("reads speed from the performance object", async () => {
+  it("maps speed onto throughput and latency_p50", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(AA_SINGLE_PAGE));
     const result = await collectArtificialAnalysis(resolve);
 
@@ -402,7 +395,7 @@ describe("collectArtificialAnalysis — free language endpoint", () => {
     expect(byMetric.get("latency_p50")).toBeCloseTo(0.42);
   });
 
-  it("reads speed from performance_v3 when the legacy object is null", async () => {
+  it("reads speed from performance_v3 into the metrics and the variant row", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(AA_SINGLE_PAGE));
     const result = await collectArtificialAnalysis(resolve);
 
@@ -627,15 +620,9 @@ describe("parseBenchmarkIndex", () => {
     const csv = `${header}GPQA diamond,True,gpqa_diamond.csv,Best score (across scorers),1.0,0.25,1.0,2023-11-20,\n`;
     expect(parseBenchmarkIndex(csv)).toEqual([
       {
-        benchmark: "GPQA diamond",
-        in_eci: true,
         source_file: "gpqa_diamond.csv",
         score_column: "Best score (across scorers)",
         scale: 1,
-        random_baseline: 0.25,
-        score_ceiling: 1.0,
-        release_date: "2023-11-20",
-        superseded_by: null,
       },
     ]);
   });
@@ -645,43 +632,11 @@ describe("parseBenchmarkIndex", () => {
     const row = parseBenchmarkIndex(csv)[0];
     expect(row?.source_file).toBeNull();
     expect(row?.score_column).toBeNull();
-    expect(row?.in_eci).toBe(false);
   });
 
   it("defaults scale to 1 when blank", () => {
     const csv = `${header}Foo,True,foo.csv,Score,,0.0,1.0,,\n`;
     expect(parseBenchmarkIndex(csv)[0]?.scale).toBe(1);
-  });
-});
-
-// ── epoch: extractScores ─────────────────────────────────────────────────────
-
-describe("extractScores", () => {
-  const header = "Model version,mean_score,Best score (across scorers)\n";
-
-  it("keeps a single row for a model with no effort suffix", () => {
-    const csv = `${header}claude-opus-5,0.8,0.8\n`;
-    const scores = extractScores(csv, "Best score (across scorers)", 1);
-    expect(scores.get("claude-opus-5")?.value).toBe(0.8);
-  });
-
-  it("keeps only the highest-effort-tier row for a model with several tiers", () => {
-    const csv = `${header}claude-fable-5-1_low,0.2,0.2\nclaude-fable-5-1_max,0.9,0.9\nclaude-fable-5-1_medium,0.5,0.5\n`;
-    const scores = extractScores(csv, "Best score (across scorers)", 1);
-    expect(scores.size).toBe(1);
-    expect(scores.get("claude-fable-5-1")?.value).toBe(0.9);
-  });
-
-  it("never emits a row for a blank score", () => {
-    const csv = `${header}some-model,,\n`;
-    const scores = extractScores(csv, "Best score (across scorers)", 1);
-    expect(scores.has("some-model")).toBe(false);
-  });
-
-  it("multiplies the raw value by scale to normalize onto the 0-1 range", () => {
-    const csv = `${header}some-model,70.2,70.2\n`;
-    const scores = extractScores(csv, "Best score (across scorers)", 0.01);
-    expect(scores.get("some-model")?.value).toBeCloseTo(0.702);
   });
 });
 
@@ -768,8 +723,13 @@ describe("extractScoreRows / metricsForRows", () => {
     ]);
   });
 
-  it("stays equal to the old one-row-per-model result for the headline value", () => {
-    expect(extractScores(csv, "Score", 1).get("acme-1")).toEqual({ value: 0.45, rank: 5 });
+  it("never emits a row for a blank score", () => {
+    expect(extractScoreRows("Model version,Score\nacme-1,\n", "Score", 1)).toEqual([]);
+  });
+
+  it("multiplies the raw value by scale to normalize onto the 0-1 range", () => {
+    const rows = extractScoreRows("Model version,Score\nacme-1,70.2\n", "Score", 0.01);
+    expect(rows[0]?.value).toBeCloseTo(0.702);
   });
 });
 
@@ -832,29 +792,6 @@ describe("epoch extra-file registry", () => {
       warn.mockRestore();
       await fs.rm(dir, { recursive: true, force: true });
     }
-  });
-});
-
-// ── epoch: benchmarkSaturation ───────────────────────────────────────────────
-
-describe("benchmarkSaturation", () => {
-  it("returns null when the benchmark has no ceiling", () => {
-    expect(benchmarkSaturation({ score_ceiling: null }, [0.9, 0.95])).toBeNull();
-  });
-
-  it("returns null when there are no scores", () => {
-    expect(benchmarkSaturation({ score_ceiling: 1.0 }, [])).toBeNull();
-  });
-
-  it("flags a field bunched near the ceiling as saturated", () => {
-    const result = benchmarkSaturation({ score_ceiling: 1.0 }, [0.97, 0.98, 0.99, 0.5]);
-    expect(result?.saturated).toBe(true);
-    expect(result?.nearCeilingShare).toBeCloseTo(0.75);
-  });
-
-  it("does not flag a spread-out field as saturated", () => {
-    const result = benchmarkSaturation({ score_ceiling: 1.0 }, [0.3, 0.5, 0.6, 0.2]);
-    expect(result?.saturated).toBe(false);
   });
 });
 

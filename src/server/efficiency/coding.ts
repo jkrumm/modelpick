@@ -4,6 +4,9 @@ import type { Effort, CodingComponent, EfficiencyCoding } from "./types.js";
  * The coding benchmarks of `coding.components`, by their Epoch metric (file stem; epoch.ts).
  * Cost and tokens per task exist for CursorBench only (`EPOCH_EXTRA_FILES` extras); the rest
  * report null. Keep the metric names in step with epoch.ts (a test cross-checks them).
+ *
+ * Data: Epoch AI, https://epoch.ai/data/benchmark_data.zip, licensed CC-BY 4.0. Attribution is
+ * required by the licence: keep this notice wherever the data is copied or shown.
  */
 export const CODING_BENCHMARKS: ReadonlyArray<{
   benchmark: string;

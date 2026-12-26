@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "bun:test";
 import {
   commitSnapshot,
-  EPOCH_SNAPSHOT_PATH,
-  SNAPSHOT_COMMIT_MESSAGE,
+  IU_CATALOG_COMMIT_MESSAGE,
+  IU_CATALOG_SNAPSHOT_PATH,
 } from "../server/snapshot-commit.js";
 import type { GitResult, SnapshotCommitDeps } from "../server/snapshot-commit.js";
 
@@ -22,7 +22,7 @@ function makeDeps(s: Scenario = {}) {
     calls.push(args);
     switch (args[0]) {
       case "status":
-        return { code: 0, stdout: s.status ?? ` M ${EPOCH_SNAPSHOT_PATH}\n` };
+        return { code: 0, stdout: s.status ?? ` M ${IU_CATALOG_SNAPSHOT_PATH}\n` };
       case "branch":
         return { code: 0, stdout: `${s.branch ?? "master"}\n` };
       case "rev-parse":
@@ -49,21 +49,21 @@ const subcommands = (calls: string[][]) => calls.map((c) => c[0]);
 describe("commitSnapshot", () => {
   it("commits but does not push when other local commits are unpushed", async () => {
     const { deps, calls } = makeDeps({ ahead: "3" });
-    expect(await commitSnapshot(deps)).toBe("push-skipped");
+    expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("push-skipped");
     expect(subcommands(calls)).toContain("commit");
     expect(subcommands(calls)).not.toContain("push");
   });
 
   it("commits only the snapshot path and pushes master when it changed", async () => {
     const { deps, calls } = makeDeps();
-    expect(await commitSnapshot(deps)).toBe("pushed");
+    expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("pushed");
     expect(calls).toContainEqual([
       "commit",
       "--only",
       "-m",
-      SNAPSHOT_COMMIT_MESSAGE,
+      IU_CATALOG_COMMIT_MESSAGE,
       "--",
-      EPOCH_SNAPSHOT_PATH,
+      IU_CATALOG_SNAPSHOT_PATH,
     ]);
     expect(calls.at(-1)).toEqual(["push", "origin", "master"]);
     expect(calls.flat()).not.toContain("add");
@@ -71,13 +71,13 @@ describe("commitSnapshot", () => {
 
   it("does nothing when the file is unchanged", async () => {
     const { deps, calls } = makeDeps({ status: "" });
-    expect(await commitSnapshot(deps)).toBe("unchanged");
+    expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("unchanged");
     expect(subcommands(calls)).toEqual(["status"]);
   });
 
   it("skips off master", async () => {
     const { deps, calls } = makeDeps({ branch: "feature" });
-    expect(await commitSnapshot(deps)).toBe("wrong-branch");
+    expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("wrong-branch");
     expect(subcommands(calls)).not.toContain("commit");
   });
 
@@ -85,29 +85,29 @@ describe("commitSnapshot", () => {
     "skips while %s exists",
     async (marker) => {
       const { deps, calls } = makeDeps({ markers: [marker] });
-      expect(await commitSnapshot(deps)).toBe("operation-in-progress");
+      expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("operation-in-progress");
       expect(subcommands(calls)).not.toContain("commit");
     },
   );
 
-  it.each([`M  ${EPOCH_SNAPSHOT_PATH}`, `MM ${EPOCH_SNAPSHOT_PATH}`, `A  ${EPOCH_SNAPSHOT_PATH}`])(
+  it.each([`M  ${IU_CATALOG_SNAPSHOT_PATH}`, `MM ${IU_CATALOG_SNAPSHOT_PATH}`, `A  ${IU_CATALOG_SNAPSHOT_PATH}`])(
     "skips when the path has staged changes (%s)",
     async (status) => {
       const { deps, calls } = makeDeps({ status });
-      expect(await commitSnapshot(deps)).toBe("staged-by-other");
+      expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("staged-by-other");
       expect(subcommands(calls)).not.toContain("commit");
     },
   );
 
   it("logs a failed push without throwing and keeps the local commit", async () => {
     const { deps, calls } = makeDeps({ push: 128 });
-    expect(await commitSnapshot(deps)).toBe("push-failed");
+    expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("push-failed");
     expect(subcommands(calls)).toContain("commit");
   });
 
   it("does not push when the commit fails", async () => {
     const { deps, calls } = makeDeps({ commit: 1 });
-    expect(await commitSnapshot(deps)).toBe("commit-failed");
+    expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("commit-failed");
     expect(subcommands(calls)).not.toContain("push");
   });
 
@@ -118,6 +118,6 @@ describe("commitSnapshot", () => {
       },
       exists: () => false,
     };
-    expect(await commitSnapshot(deps)).toBe("error");
+    expect(await commitSnapshot(deps, IU_CATALOG_SNAPSHOT_PATH, IU_CATALOG_COMMIT_MESSAGE)).toBe("error");
   });
 });

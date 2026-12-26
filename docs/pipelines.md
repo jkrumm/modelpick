@@ -11,8 +11,8 @@ source here that links back to real Inspect-AI eval transcripts rather than
 reprinting a vendor's own claim. It covers benchmarks AA has no column for at
 all: `swe_bench_verified`, `arc_agi`/`arc_agi_2`, `frontiermath`,
 `aider_polyglot`, and more. **Licensed CC-BY 4.0 — attribution to Epoch AI is a
-licence condition**, carried in the collector's header comment and in the
-generated snapshot; don't strip it if this data moves anywhere else.
+licence condition**, carried in the header comment of the collector and in
+`src/server/efficiency/coding.ts`; don't strip it if this data moves anywhere else.
 
 `benchmark_metadata.csv` (unzipped) drives everything: it names each
 benchmark's `source_file` and `score_column`, so no column is ever hardcoded
@@ -45,15 +45,7 @@ per-file. Two things this source needs that the others don't:
   listing is read through the index only. Metric names are the file stem.
 - **Scale normalization.** Raw scores are on whatever scale the benchmark uses
   (e.g. percentages); `scale` from the index normalizes every value onto the
-  same 0–1 range as `random_baseline`/`score_ceiling` before it's stored.
-
-The committed snapshot `src/server/collectors/epoch-benchmarks.ts` (regenerated
-wholesale on every `bun run collect`, same relationship as `iu-catalog.ts` ↔
-`sync-catalog.ts`) captures per-benchmark
-`random_baseline`/`score_ceiling`/`in_eci`/`release_date`/`superseded_by` and
-exports `benchmarkSaturation()` — given a benchmark and its observed scores,
-reports what share of the field sits near the ceiling, i.e. whether the
-benchmark stopped discriminating between models (field bunching near the ceiling, measured instead of eyeballed).
+  0–1 range before it's stored.
 
 ## Efficiency feed: `coding` (GET /api/efficiency)
 
@@ -248,7 +240,7 @@ Contract: `src/server/efficiency/types.ts` (change it only together with Argo).
 - **Speed fields.** Since 2026-12 the free endpoint nulls `performance.median_*` and carries speed
   under `performance_v3` (`mean_output_tokens_per_second`, `mean_time_to_first_token_seconds`,
   `mean_time_to_first_answer_token_seconds`; no end-to-end time, so `e2eSec` is null). The collector reads
-  v3 first and falls back to the legacy object. When no variant has a tps, `/api/efficiency` carries
+  v3 only. When no variant has a tps, `/api/efficiency` carries
   `unavailable: ["time"]`; a test fails if speed goes null without that declaration. The v3 values are means.
 - **Estimates.** AA's free tier has no tokens or time per task, so `tokensPerTaskEst =
   costPerTask / priceOut * 1e6` and `timePerTaskEstSec = tokensPerTaskEst / tps`. Validated once:
@@ -309,7 +301,7 @@ Green tests ≠ working pipeline — confirm against live data after changes. On
 `com.jkrumm.modelpick-refresh` LaunchAgent (`make refresh-setup`, 06:00, no `KeepAlive` —
 a failed step must not retry all day) runs it; `make refresh-check` shows the last exit.
 After the run, `src/server/snapshot-commit.ts` commits and pushes ONLY the regenerated
-`epoch-benchmarks.ts` and `iu-catalog.ts` (one commit each) to `origin master` (`git commit --only`) when it differs from HEAD, so the
+`iu-catalog.ts` to `origin master` (`git commit --only`) when it differs from HEAD, so the
 mini's checkout never stays dirty; it skips with a log line off `master`, mid merge/rebase/
 cherry-pick, or when the file has someone else's staged changes; it pushes only when the snapshot commit is the sole unpushed one, and a failed push leaves the
 local commit. It never fails the refresh.

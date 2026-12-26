@@ -153,7 +153,7 @@ it is one of just two non-Claude ids that can drive Claude Code.
 
 Typed-answer classifiers: no text generation, **no sampling parameters on either wire**, no
 reasoning effort, no token budget. A plain chat prompt is rejected, which is why the probe sends a
-one-question decision request instead. Verified live 2026-10-13; the typed client is
+one-question decision request instead. Verified live 2026-10-13; the request builder is
 `src/server/iu/decision-client.ts`, the id table `src/db/decision-models.ts`. Record:
 [decision-model.md](./decision-model.md).
 

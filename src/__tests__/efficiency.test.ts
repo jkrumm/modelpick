@@ -369,9 +369,9 @@ describe("buildEfficiency", () => {
   });
 
   it("fails loudly when AA moves speed again: all-null tps must be declared unavailable", () => {
-    // The fixture without any readable speed field, as the legacy-only reader saw the live answer.
+    // The fixture without any readable speed field.
     const stripped = toVariantRows(
-      AA.map((m) => ({ ...m, performance: null, performance_v3: null })),
+      AA.map((m) => ({ ...m, performance_v3: null })),
     ).map((r) => ({ ...r, ...stamp }));
     const out = buildEfficiency({
       variants: stripped,

@@ -1,4 +1,4 @@
-import { writeFile, mkdir, readFile } from "node:fs/promises";
+import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { dialectForProvider, iuFetch, parseResidency, rawFetch } from "../iu/client.js";
 import { deriveProvider } from "../iu/discover.js";
@@ -31,12 +31,6 @@ const GEMINI_DEFAULT_VOICE = "Charon";
  *  so we fall back to the default unless the name is a known OpenAI voice. */
 const OPENAI_VOICES = new Set(["alloy", "echo", "fable", "onyx", "nova", "shimmer"]);
 const OPENAI_DEFAULT_VOICE = "onyx";
-
-export interface SttResult {
-  text: string;
-  residency: "eu" | "us" | "unknown";
-  latency_ms: number;
-}
 
 function getDemosDir(): string {
   return process.env["DEMOS_DIR"] ?? join(process.cwd(), "public", "demos");
@@ -165,28 +159,4 @@ export async function writeDemoAudio(
   const filename = `demo-${id}.${ext}`;
   await writeFile(join(getDemosDir(), filename), Buffer.from(audioBuffer));
   return `/demos/${filename}`;
-}
-
-/** Reads audio from disk and transcribes via IU STT. The .mp3 filename is required
- *  because the IU middleware sniffs the file extension, not the bytes. */
-export async function generateStt(modelId: string, audioFilePath: string): Promise<SttResult> {
-  const start = Date.now();
-  const data = await readFile(audioFilePath);
-  const blob = new Blob([data], { type: "audio/mpeg" });
-  const form = new FormData();
-  form.append("model", modelId);
-  form.append("file", blob, "audio.mp3");
-  const result = await iuFetch<{ text: string }>("/audio/transcriptions", {
-    method: "POST",
-    body: form,
-  });
-  if (result.status < 200 || result.status >= 300) {
-    throw new Error(`STT transcription failed: HTTP ${result.status}`);
-  }
-  const body = result.body as { text: string };
-  return {
-    text: body.text,
-    residency: parseResidency(result.headers),
-    latency_ms: Date.now() - start,
-  };
 }

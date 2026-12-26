@@ -109,31 +109,6 @@ export async function rawFetch(url: string, init: RequestInit = {}): Promise<Raw
   }
 }
 
-export interface GatewayChatResult extends RawResponse {
-  /** Assistant text when the response parsed cleanly; null otherwise. */
-  text: string | null;
-}
-
-function extractAssistantText(dialect: GatewayDialect, raw: string): string | null {
-  try {
-    const body = JSON.parse(raw) as Record<string, unknown>;
-    if (dialect === "anthropic") {
-      const content = body["content"] as Array<{ text?: string }> | undefined;
-      return content?.[0]?.text ?? null;
-    }
-    if (dialect === "gemini") {
-      const candidates = body["candidates"] as
-        | Array<{ content?: { parts?: Array<{ text?: string }> } }>
-        | undefined;
-      return candidates?.[0]?.content?.parts?.[0]?.text ?? null;
-    }
-    const choices = body["choices"] as Array<{ message?: { content?: string } }> | undefined;
-    return choices?.[0]?.message?.content ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /** Sends a single-turn chat to the provider's native gateway route. */
 export async function gatewayChat(opts: {
   model: string;
@@ -142,7 +117,7 @@ export async function gatewayChat(opts: {
   maxTokens: number;
   temperature?: number;
   signal?: AbortSignal;
-}): Promise<GatewayChatResult> {
+}): Promise<RawResponse> {
   const dialect = dialectForProvider(opts.provider);
   let url: string;
   let payload: unknown;
@@ -177,13 +152,12 @@ export async function gatewayChat(opts: {
     };
   }
 
-  const res = await rawFetch(url, {
+  return rawFetch(url, {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
     ...(opts.signal ? { signal: opts.signal } : {}),
   });
-  return { ...res, text: extractAssistantText(dialect, res.body) };
 }
 
 // Azure region names (`azureml-destination-region`) by serving geography.

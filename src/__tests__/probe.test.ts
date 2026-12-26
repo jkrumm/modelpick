@@ -281,12 +281,12 @@ describe("classifyProbe", () => {
 // ── gatewayChat (provider-native routing) ─────────────────────────────────────
 
 describe("gatewayChat", () => {
-  it("routes anthropic to /messages with the version header and parses content", async () => {
+  it("routes anthropic to /messages with the version header", async () => {
     fetchMock.mockResolvedValueOnce(
       makeFetchResponse(200, { content: [{ type: "text", text: "Hello" }] }),
     );
 
-    const res = await gatewayChat({
+    await gatewayChat({
       model: "claude-sonnet-4-5",
       provider: "anthropic",
       prompt: "hi",
@@ -298,17 +298,16 @@ describe("gatewayChat", () => {
     const headers = new Headers(init.headers as HeadersInit);
     expect(headers.get("anthropic-version")).toBe("2023-06-01");
     expect(JSON.parse(init.body as string)).toMatchObject({ max_tokens: 4 });
-    expect(res.text).toBe("Hello");
   });
 
-  it("routes google to :generateContent and parses candidates", async () => {
+  it("routes google to :generateContent", async () => {
     fetchMock.mockResolvedValueOnce(
       makeFetchResponse(200, {
         candidates: [{ content: { parts: [{ text: "Hi there" }] } }],
       }),
     );
 
-    const res = await gatewayChat({
+    await gatewayChat({
       model: "gemini-2.5-flash",
       provider: "google",
       prompt: "hi",
@@ -322,7 +321,6 @@ describe("gatewayChat", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({
       generationConfig: { maxOutputTokens: 4 },
     });
-    expect(res.text).toBe("Hi there");
   });
 
   it("routes openai to /chat/completions with max_completion_tokens", async () => {
@@ -330,7 +328,7 @@ describe("gatewayChat", () => {
       makeFetchResponse(200, { choices: [{ message: { content: "Hey" } }] }),
     );
 
-    const res = await gatewayChat({
+    await gatewayChat({
       model: "gpt-5.1",
       provider: "openai",
       prompt: "hi",
@@ -340,7 +338,6 @@ describe("gatewayChat", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://iu-test.example/openai/v1/chat/completions");
     expect(JSON.parse(init.body as string)).toMatchObject({ max_completion_tokens: 4 });
-    expect(res.text).toBe("Hey");
   });
 });
 

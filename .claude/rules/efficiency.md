@@ -18,7 +18,7 @@ paths: ["src/server/efficiency/**","src/server/alerts/**","src/routes/api.effici
 - **ArtificialAnalysis terms:** use the API only (`/api/v2/language/models/free`), never scrape
   artificialanalysis.ai, and show attribution ("Source: Artificial Analysis
   (artificialanalysis.ai)") wherever the data appears; the endpoint response carries it.
-- **Speed** (`tps`, `ttfatSec`) comes from AA's `performance_v3` (means), legacy `performance.median_*` as fallback; `e2eSec` is null. `unavailable: ["time"]` in the response when no variant has a tps.
+- **Speed** (`tps`, `ttfatSec`) comes from AA's `performance_v3` (means); `e2eSec` is null. `unavailable: ["time"]` in the response when no variant has a tps.
 - **Estimates caveat.** `tokensPerTaskEst` / `timePerTaskEstSec` are derived (AA's free tier has
   no tokens or time per task): rank correlation 0.69 with AA's published time per task, but
   overstated 2-4x for Anthropic/OpenAI and up to 21x for input-heavy models. Always named `Est`.

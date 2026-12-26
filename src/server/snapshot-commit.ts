@@ -2,11 +2,6 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-/** The tracked file `collectEpoch` regenerates wholesale on every refresh. */
-export const EPOCH_SNAPSHOT_PATH = "src/server/collectors/epoch-benchmarks.ts";
-
-export const SNAPSHOT_COMMIT_MESSAGE = "chore(data): refresh Epoch benchmark snapshot";
-
 /** The tracked file `syncCatalog` regenerates wholesale on every refresh. */
 export const IU_CATALOG_SNAPSHOT_PATH = "src/db/iu-catalog.ts";
 
@@ -45,8 +40,8 @@ export type SnapshotCommitOutcome =
  */
 export async function commitSnapshot(
   deps: SnapshotCommitDeps,
-  path: string = EPOCH_SNAPSHOT_PATH,
-  message: string = SNAPSHOT_COMMIT_MESSAGE,
+  path: string,
+  message: string,
 ): Promise<SnapshotCommitOutcome> {
   const done = (outcome: SnapshotCommitOutcome, detail: string): SnapshotCommitOutcome => {
     console.log(`[refresh] snapshot-commit: ${detail}`);

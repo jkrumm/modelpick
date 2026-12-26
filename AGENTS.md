@@ -144,7 +144,7 @@ Listed ≠ callable: `make probe` proves access. How `make models` syncs the IU 
 - T3 Code usage shares (slopalytics.com files, once a day after 03:00 UTC) feed `GET /api/usage/t3`; detail and schema guard in `docs/pipelines.md`. Run `make db-push` once for its `t3_usage` and `t3_model_day` tables.
 - Collectors: models.dev (list prices; preferred), OpenRouter, ArtificialAnalysis (+ speech lists),
   Epoch AI, LMArena (writing scores Arena only). Per-source detail in `docs/pipelines.md`.
-- `snapshot-commit.ts` commits only the regenerated `epoch-benchmarks.ts`, `iu-catalog.ts`
+- `snapshot-commit.ts` commits only the regenerated `iu-catalog.ts`
   and never fails the refresh.
 - `make probe` measures access and billing, **not quality**. Quality comes from third-party
   leaderboards only; never read a probe as a benchmark.

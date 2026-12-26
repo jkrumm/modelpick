@@ -1,11 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "bun:test";
-import { generateTts, generateStt, pcmToWav } from "../server/audio/generate.js";
+import { generateTts, pcmToWav } from "../server/audio/generate.js";
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
 
 vi.mock("node:fs/promises", () => ({
-  readFile: vi.fn().mockResolvedValue(Buffer.from([0xff, 0xfb, 0x90, 0x64])),
   writeFile: vi.fn().mockResolvedValue(undefined),
   mkdir: vi.fn().mockResolvedValue(undefined),
 }));
@@ -173,95 +172,5 @@ describe("pcmToWav", () => {
     expect(view.getUint32(24, true)).toBe(24000); // sample rate
     expect(view.getUint16(22, true)).toBe(1); // channels
     expect(wav.byteLength).toBe(44 + 100);
-  });
-});
-
-// ── generateStt ────────────────────────────────────────────────────────────────
-
-describe("generateStt", () => {
-  it("POSTs to /audio/transcriptions as multipart with .mp3 filename", async () => {
-    fetchMock.mockResolvedValueOnce(makeFetchResponse(200, { text: "hello world" }));
-
-    const result = await generateStt("whisper", "/tmp/test.mp3");
-
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(init.body).toBeInstanceOf(FormData);
-
-    const form = init.body as FormData;
-    expect(form.get("model")).toBe("whisper");
-
-    const file = form.get("file") as File;
-    expect(file.name).toBe("audio.mp3");
-    expect(result.text).toBe("hello world");
-  });
-
-  it("captures EU residency from response headers", async () => {
-    fetchMock.mockResolvedValueOnce(
-      makeFetchResponse(200, { text: "text" }, { "x-ms-region": "Sweden Central" }),
-    );
-
-    const result = await generateStt("whisper", "/tmp/test.mp3");
-    expect(result.residency).toBe("eu");
-  });
-
-  it("throws on non-2xx status", async () => {
-    fetchMock.mockResolvedValueOnce(makeFetchResponse(400, { error: { message: "invalid file" } }));
-
-    await expect(generateStt("whisper", "/tmp/test.mp3")).rejects.toThrow(
-      "STT transcription failed: HTTP 400",
-    );
-  });
-
-  it("includes numeric latency_ms in result", async () => {
-    fetchMock.mockResolvedValueOnce(makeFetchResponse(200, { text: "test" }));
-
-    const result = await generateStt("whisper", "/tmp/test.mp3");
-    expect(result.latency_ms).toBeTypeOf("number");
-  });
-});
-
-// ── groupBySource (demo grouping logic) ───────────────────────────────────────
-
-type DemoLike = { id: number; audio_path: string | null; text_content: string };
-
-function groupBySource(demos: DemoLike[]): Map<string, DemoLike[]> {
-  const map = new Map<string, DemoLike[]>();
-  for (const d of demos) {
-    const key = d.audio_path ?? `text:${d.text_content.slice(0, 50)}`;
-    const group = map.get(key) ?? [];
-    group.push(d);
-    map.set(key, group);
-  }
-  return map;
-}
-
-describe("groupBySource", () => {
-  it("groups demos sharing the same audio_path", () => {
-    const demos: DemoLike[] = [
-      { id: 1, audio_path: "/demos/demo-1.mp3", text_content: "t1" },
-      { id: 2, audio_path: "/demos/demo-1.mp3", text_content: "t1" },
-      { id: 3, audio_path: "/demos/demo-2.mp3", text_content: "t2" },
-    ];
-
-    const groups = groupBySource(demos);
-    expect(groups.get("/demos/demo-1.mp3")?.length).toBe(2);
-    expect(groups.get("/demos/demo-2.mp3")?.length).toBe(1);
-  });
-
-  it("falls back to text prefix when audio_path is null", () => {
-    const demos: DemoLike[] = [{ id: 1, audio_path: null, text_content: "hello" }];
-
-    const groups = groupBySource(demos);
-    expect(groups.has("text:hello")).toBe(true);
-  });
-
-  it("keeps separate groups for different audio sources", () => {
-    const demos: DemoLike[] = [
-      { id: 1, audio_path: "/demos/a.mp3", text_content: "t1" },
-      { id: 2, audio_path: "/demos/b.mp3", text_content: "t2" },
-    ];
-
-    const groups = groupBySource(demos);
-    expect(groups.size).toBe(2);
   });
 });

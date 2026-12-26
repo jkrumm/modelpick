@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "./index.js";
 import { models } from "./schema.js";
-import type { ModelInsert } from "./schema.js";
 import { IU_CATALOG } from "./iu-catalog.js";
 import { REPLICATE_CATALOG } from "./replicate-catalog.js";
 import { DECISION_CATALOG } from "./decision-models.js";
@@ -47,33 +46,6 @@ export async function seedReplicateModels(): Promise<void> {
         iu_listed: sql`excluded.iu_listed`,
         transport: sql`excluded.transport`,
       },
-    });
-}
-
-// Models we genuinely depend on that the IU /models listings cannot contain,
-// because they are not on the IU endpoint at all. `iu_listed: false` is the
-// existing marker for "catalogued but not IU-served" (the collectors already
-// create such rows for leaderboard-only comparison entries). Without these,
-// a real deployment slot reads as pointed at a nonexistent model.
-const EXTERNAL_MODELS: ModelInsert[] = [
-  {
-    id: "grok-4.20-reasoning",
-    provider: "xai",
-    family: "grok",
-    modality: "llm",
-    display_name: "Grok 4.20 Reasoning",
-    iu_listed: false,
-    transport: "iu",
-  },
-];
-
-export async function seedExternalModels(): Promise<void> {
-  await db
-    .insert(models)
-    .values(EXTERNAL_MODELS)
-    .onConflictDoUpdate({
-      target: models.id,
-      set: { display_name: sql`excluded.display_name`, iu_listed: sql`excluded.iu_listed` },
     });
 }
 
