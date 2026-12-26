@@ -5,13 +5,15 @@ seat:
   tier: opus
   effort: medium
   why: "Seat: opus because the deletion spans about 20 files, two of them generated data other modules commit to"
-after: [sw-mp-refresh]
+after: [ sw-mp-refresh ]
 paths:
   - "src/server"
   - "src/db/seed.ts"
   - "scripts/refresh.ts"
   - "scripts/seed-run.ts"
   - "src/__tests__"
+issue: 11133
+outcome: done
 facts:
   why: |-
     About 2,200 lines serve finished experiments: a generated Epoch snapshot of 942 lines, a decision client only its test calls, a pick client whose script is gone, and speech-to-text helpers of a removed page.
