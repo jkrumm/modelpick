@@ -81,6 +81,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai,anthropic"
   },
   {
+    "id": "claude-fable-5-2-eu",
+    "provider": "anthropic",
+    "family": null,
+    "modality": "llm",
+    "display_name": "Claude Fable 5.2 (EU alias)",
+    "context_window": 1000000,
+    "iu_listed": true,
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
+    "legs": "openai,anthropic"
+  },
+  {
     "id": "claude-haiku-4-5",
     "provider": "anthropic",
     "family": null,
@@ -110,7 +121,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Claude 4-5 Haiku",
     "context_window": 200000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,anthropic"
   },
   {
@@ -176,7 +187,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Claude Opus 4.5 (GDPR)",
     "context_window": 200000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,anthropic"
   },
   {
@@ -198,7 +209,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Claude Opus 4.6 (GDPR)",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,anthropic"
   },
   {
@@ -220,7 +231,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Claude Opus 4.7 (GDPR)",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,anthropic"
   },
   {
@@ -242,7 +253,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Claude Opus 4.8 (GDPR)",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,anthropic"
   },
   {
@@ -308,7 +319,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Claude Sonnet 4.6 EU",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Anthropic API OpenAI direct,LiteLLM 2026 Gateway,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,anthropic"
   },
   {
@@ -517,7 +528,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "DeepSeek-V4.1-Flash",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Requesty-Global",
+    "owned_by": "Requesty-Global,Requesty-EU",
     "legs": "openai"
   },
   {
@@ -528,7 +539,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "DeepSeek V4.1 Flash 1017",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Requesty-Global",
+    "owned_by": "Requesty-Global,Requesty-EU",
     "legs": "openai"
   },
   {
@@ -550,7 +561,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "DeepSeek V4.1 Flash 1214",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Requesty-Global",
+    "owned_by": "Requesty-Global,Requesty-EU",
     "legs": "openai"
   },
   {
@@ -572,8 +583,19 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "DeepSeek V4.1 Flash",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Requesty-Global",
+    "owned_by": "Requesty-EU",
     "legs": "openai"
+  },
+  {
+    "id": "eu.anthropic.claude-fable-5-2",
+    "provider": "anthropic",
+    "family": null,
+    "modality": "llm",
+    "display_name": "Claude Fable 5.2 (Bedrock EU)",
+    "context_window": 1000000,
+    "iu_listed": true,
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
+    "legs": "openai,anthropic"
   },
   {
     "id": "eu/deepseek-v4.1-flash",
@@ -583,7 +605,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "DeepSeek V4.1 Flash (EU)",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Requesty-Global",
+    "owned_by": "Requesty-EU",
     "legs": "openai,anthropic"
   },
   {
@@ -704,7 +726,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Google Gemini 2.5 Pro EU",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -880,7 +902,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Google Gemini 3.5 Flash EU",
     "context_window": 1000000,
     "iu_listed": true,
-    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -1023,7 +1045,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Google Gemini 4 Argon EU",
     "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -1045,7 +1067,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Google Gemini 4 Carbon EU",
     "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway GDPR",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -1078,7 +1100,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Google Gemini 4 Hydrogen EU",
     "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway GDPR,Gemini Agent Platform EU OpenAI direct",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -1122,7 +1144,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "Google Gemini 4 Neon EU",
     "context_window": 1048576,
     "iu_listed": true,
-    "owned_by": "Gemini API OpenAI direct,LiteLLM 2026 Gateway GDPR,Gemini Agent Platform EU OpenAI direct",
+    "owned_by": "LiteLLM 2026 Gateway GDPR",
     "legs": "openai,gemini"
   },
   {
@@ -2501,6 +2523,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "legs": "openai"
   },
   {
+    "id": "hy4.1-flash",
+    "provider": "tencent",
+    "family": null,
+    "modality": "llm",
+    "display_name": "Tencent Hy4.1 Flash",
+    "context_window": 1024000,
+    "iu_listed": true,
+    "owned_by": "Requesty-Global",
+    "legs": "openai,anthropic"
+  },
+  {
     "id": "jev-1.13.0",
     "provider": "other",
     "family": "decision",
@@ -2619,6 +2652,17 @@ export const IU_CATALOG: ModelInsert[] = [
     "context_window": 1048576,
     "iu_listed": true,
     "owned_by": "Requesty-Global",
+    "legs": "openai"
+  },
+  {
+    "id": "kimi-k3.2-flash",
+    "provider": "moonshot",
+    "family": null,
+    "modality": "llm",
+    "display_name": "Kimi K3.2 Flash",
+    "context_window": 1048576,
+    "iu_listed": true,
+    "owned_by": "OpenRouter-Global",
     "legs": "openai"
   },
   {
@@ -3201,7 +3245,7 @@ export const IU_CATALOG: ModelInsert[] = [
     "display_name": "o1 Pro EU",
     "context_window": 200000,
     "iu_listed": true,
-    "owned_by": "Middleware Francecentral OAI Server,Middleware Italynorth OAI Server,Middleware Spaincentral OAI Server,Middleware Germanywestcentral OAI Server,OpenAI Vendor Group Key,IU GDPR Sink Azure,IU AI Middleware Sweden Central Azure,IU AI o1 Special Sweden,IU AI o1 Special Poland,IU AI o1 Special Italy,IU AI o1 Special Spain",
+    "owned_by": "IU AI Middleware Sweden Central Azure",
     "legs": "openai"
   },
   {
