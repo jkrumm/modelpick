@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { classifyModality, deriveProvider, prettifyName } from "./discover.js";
+import { classifyModality, deriveProvider, prettifyName, voiceModality } from "./discover.js";
 import { IU_UPSTREAM_HEADER } from "./client.js";
 import { decisionSpec, isDecisionModel } from "../../db/decision-models.js";
 import type { Modality, ModelInsert } from "../../db/schema.js";
@@ -146,6 +146,9 @@ export function assertLegsNonEmpty(listings: LegListings): void {
  */
 export function modalityFromCapabilities(id: string, caps: readonly string[] | undefined): Modality {
   if (isDecisionModel(id)) return "decision";
+  // IU lists voice models with ChatCompletion, so the id has to win over the capabilities.
+  const voice = voiceModality(id);
+  if (voice) return voice;
   if (!caps || caps.length === 0) return classifyModality(id);
   const has = (c: string) => caps.includes(c);
   if (has("ImageOutput") || (has("ImageGeneration") && !has("Functions"))) return "image";

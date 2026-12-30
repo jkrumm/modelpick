@@ -1,6 +1,18 @@
 import type { Modality } from "../../db/schema.js";
 import { isDecisionModel } from "../../db/decision-models.js";
 
+/** Voice models the capability list and the patterns below get wrong. `live` holds a spoken
+ *  conversation over its own socket; the realtime models that only write down speech stay `stt`.
+ *  Null = not one of them. */
+export function voiceModality(id: string): "live" | "stt" | null {
+  const s = id.toLowerCase();
+  if (/^gemini-.*transcribe-live|^gemini-transcribe-live|^gpt-live-transcribe|^gpt-realtime-whisper|^voxtral-.*realtime/.test(s)) {
+    return "stt";
+  }
+  if (/^gpt-live-|^gpt-realtime(-|$)|^gemini-(.*-)?live(-|$)/.test(s)) return "live";
+  return null;
+}
+
 /** Classifies an IU model id into a catalog modality by id heuristics.
  *  Order matters: more specific audio/vision patterns win before the llm default. */
 export function classifyModality(id: string): Modality {
@@ -8,10 +20,12 @@ export function classifyModality(id: string): Modality {
   // every pattern below, and treating one as an llm is the bug — it is probed
   // with a plain "hi" it can only reject, and scored against chat leaderboards.
   if (isDecisionModel(id)) return "decision";
+  const voice = voiceModality(id);
+  if (voice) return voice;
   const s = id.toLowerCase();
   if (/embedding|embed|ada-002/.test(s)) return "embedding";
   if (/transcribe|whisper|(^|[-/])stt(-|$)/.test(s)) return "stt";
-  if (/(^|[-/])tts(-|$)|text-to-speech|-audio|gpt-realtime|voice/.test(s)) {
+  if (/(^|[-/])tts(-|$)|text-to-speech|-audio|voice/.test(s)) {
     return "tts";
   }
   if (/dall-e|dalle|gpt-image|[-/]image|imagen|stable-diffusion|sdxl|flux|ocr/.test(s)) {

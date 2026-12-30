@@ -72,6 +72,15 @@ beforeEach(async () => {
   await writeFile(snapshotPath, SENTINEL);
 });
 
+describe("syncCatalog voice models", () => {
+  it("moves a stored voice model no leg lists to its new modality", async () => {
+    await db.insert(schema.models).values({ id: "gpt-realtime", provider: "openai", modality: "tts", display_name: "rt" });
+    mockLegs();
+    await syncCatalog({ db, snapshotPath });
+    expect((await listedRows()).get("gpt-realtime")?.modality).toBe("live");
+  });
+});
+
 afterEach(async () => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

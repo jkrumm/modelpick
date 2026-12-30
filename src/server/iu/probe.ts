@@ -8,6 +8,7 @@ import {
 } from "./client.js";
 import { classifyProbe, isAccessible } from "./classify.js";
 import { probeReplicate } from "./replicate.js";
+import { probeLive } from "./live-probe.js";
 import { buildDecisionRequest, type DecisionQuestion } from "./decision-client.js";
 import { DECISION_CATALOG } from "../../db/decision-models.js";
 import type { Modality, ProbeStatus, Residency, Transport } from "../../db/schema.js";
@@ -77,12 +78,29 @@ export interface ProbeOptions {
   transport?: Transport;
   audioFixture?: Blob | null;
   audioDataUri?: string | null;
+  /** Tests shorten the wait for a socket that never answers. */
+  timeoutMs?: number;
 }
 
 export async function probeModel(opts: ProbeOptions): Promise<ProbeResult> {
-  const { model_id, modality, provider, transport = "iu" } = opts;
+  const { model_id, modality, provider, transport = "iu", timeoutMs = PROBE_TIMEOUT_MS } = opts;
   const start = Date.now();
-  const signal = AbortSignal.timeout(PROBE_TIMEOUT_MS);
+
+  if (modality === "live") {
+    const { probe_status, error } = await probeLive({ modelId: model_id, timeoutMs });
+    return {
+      model_id,
+      modality,
+      accessible: isAccessible(probe_status),
+      probe_status,
+      error,
+      latency_ms: Date.now() - start,
+      // The socket handshake's headers are not readable, so no region.
+      residency: "unknown",
+    };
+  }
+
+  const signal = AbortSignal.timeout(timeoutMs);
 
   let status: number | "timeout";
   let body: string;

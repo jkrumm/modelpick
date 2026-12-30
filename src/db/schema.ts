@@ -8,7 +8,9 @@ import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm
 // route): they answer yes/no, choice and score questions with probabilities and
 // cannot generate text, so a plain chat probe or a chat-leaderboard score is
 // meaningless for them (docs/decisions/decision-model.md).
-export const MODALITY = ["llm", "tts", "stt", "image", "embedding", "decision"] as const;
+// `live` = a speech-to-speech model held over a socket: no chat route, no leaderboard
+// (docs/decisions/live-voice.md).
+export const MODALITY = ["llm", "tts", "stt", "image", "embedding", "decision", "live"] as const;
 export const RESIDENCY = ["eu", "us", "unknown"] as const;
 // How much reasoning a measurement was taken under. `default` = the model's own
 // adaptive behaviour (nothing pinned); `off` = explicitly suppressed; `n/a` =

@@ -75,6 +75,7 @@ export function classifyProbe(input: {
       "statuscode: notfound",
       "is not a chat model",
       "only supported in v1/responses",
+      "only supports interactions",
       "requires the use of",
       "not supported for generatecontent",
     )

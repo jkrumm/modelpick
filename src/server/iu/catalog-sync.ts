@@ -15,6 +15,7 @@ import {
   type CatalogDiff,
   type LegListings,
 } from "./catalog.js";
+import { voiceModality } from "./discover.js";
 
 const REPO_ROOT = join(import.meta.dirname, "../../..");
 
@@ -94,6 +95,15 @@ export async function syncCatalog(opts: CatalogSyncOptions = {}): Promise<Catalo
       .onConflictDoNothing();
 
     const keep = catalog.map((m) => m.id);
+    // Rows no leg lists any more are not upserted, yet the probe still calls them: move
+    // their voice models too.
+    const stored = await tx.select({ id: models.id, modality: models.modality }).from(models).where(eq(models.transport, "iu"));
+    for (const row of stored) {
+      const modality = voiceModality(row.id);
+      if (modality && modality !== row.modality) {
+        await tx.update(models).set({ modality }).where(eq(models.id, row.id));
+      }
+    }
     await tx
       .update(models)
       .set({ iu_listed: false })

@@ -39,6 +39,9 @@ Local-only, one-person curation. All state lives in a single SQLite file (`model
 ## Decision models
 `decision` is a model modality: typed-answer classifiers with no leaderboard, never probed with a chat "hi". Ids, the systemone route, wire formats and the record: `.claude/rules/decision-models.md` (loads on `src/db/decision-models.ts`, `scripts/probe.ts`, `src/server/iu/**`).
 
+## Live voice models
+`live` is a model modality: speech-to-speech models with no leaderboard, probed by opening their socket (`src/server/iu/live-probe.ts`), never with a chat "hi". Which ids: `voiceModality` in `discover.ts`. Record and pick: `docs/decisions/live-voice.md`.
+
 ## Model choice and configuration — read the guidelines, don't re-derive
 
 **[`docs/GUIDELINES.md`](docs/GUIDELINES.md) is the settled-patterns surface** — how to choose a

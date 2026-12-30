@@ -48,6 +48,8 @@ describe("modalityFromCapabilities", () => {
     ["dall-e-3", ["ImageOutput"], "image"],
     ["clef", ["ChatCompletion"], "decision"],
     ["tts-hd", [], "tts"],
+    ["gpt-live-1.2", ["ChatCompletion"], "live"],
+    ["gpt-realtime-whisper", ["ChatCompletion", "AudioInput"], "stt"],
   ] as const)("%s %j → %s", (id, caps, expected) => {
     expect(modalityFromCapabilities(id, caps)).toBe(expected);
   });

@@ -655,3 +655,76 @@ describe("selectProbeTargets", () => {
     expect(targets.map((m) => m.id)).toEqual(["eu/deepseek-v4.1-flash", "deepseek-v4.1-flash"]);
   });
 });
+
+// ── live models: a fake socket server ────────────────────────────────────────
+
+describe("probeModel live", () => {
+  /** What the fake provider does with the first message, by model id. */
+  const received: unknown[] = [];
+  let server: ReturnType<typeof Bun.serve>;
+
+  beforeEach(() => {
+    received.length = 0;
+    server = Bun.serve({
+      port: 0,
+      fetch(req, srv) {
+        const path = new URL(req.url).pathname;
+        if (path.startsWith("/refuse-404/")) return new Response("nope", { status: 404 });
+        if (path.startsWith("/refuse-502/")) return new Response("nope", { status: 502 });
+        return srv.upgrade(req, { data: null }) ? undefined : new Response("no", { status: 400 });
+      },
+      websocket: {
+        message(ws, raw) {
+          const msg = JSON.parse(String(raw)) as { type?: string; setup?: unknown };
+          received.push(msg);
+          if (msg.type === "session.start") ws.send(JSON.stringify({ type: "session.started", session: { id: "s" } }));
+          // Gemini answers in binary frames.
+          if (msg.setup) ws.send(new TextEncoder().encode(JSON.stringify({ setupComplete: {} })));
+        },
+      },
+    });
+  });
+
+  afterEach(() => server.stop(true));
+
+  const probe = (id: string, prefix = "", timeoutMs = 2_000) => {
+    process.env["IU_OPENAI_BASE_URL"] = `http://127.0.0.1:${server.port}${prefix}/openai/v1`;
+    process.env["IU_GEMINI_BASE_URL"] = `http://127.0.0.1:${server.port}${prefix}/gemini/v1beta`;
+    return probeModel({ model_id: id, modality: "live", provider: "x", timeoutMs });
+  };
+
+  it("is available at session.started", async () => {
+    expect(await probe("gpt-live-1.2")).toMatchObject({ probe_status: "available", accessible: true });
+  });
+
+  it("is available at setupComplete", async () => {
+    expect(await probe("gemini-live-1")).toMatchObject({ probe_status: "available", accessible: true });
+    expect(received[0]).toMatchObject({ setup: { model: "models/gemini-live-1" } });
+  });
+
+  it.each([
+    ["/refuse-404", "not_routed", "404"],
+    ["/refuse-502", "backend_error", "502"],
+  ])("stores a handshake refused at %s with its status", async (prefix, status, code) => {
+    const r = await probe("gpt-live-1.2", prefix);
+    expect(r).toMatchObject({ probe_status: status, accessible: false });
+    expect(r.error).toContain(code);
+  });
+
+  it("times out on a socket that never answers", async () => {
+    server.stop(true);
+    server = Bun.serve({
+      port: 0,
+      fetch: (req, srv) => (srv.upgrade(req, { data: null }) ? undefined : new Response("no", { status: 400 })),
+      websocket: { message() {} },
+    });
+    expect(await probe("gpt-live-1.2", "", 200)).toMatchObject({ probe_status: "timeout", accessible: false });
+  });
+
+  it("does not open a socket for a Realtime model", async () => {
+    const r = await probe("gpt-realtime-2.1");
+    expect(r).toMatchObject({ probe_status: "unknown", accessible: false });
+    expect(r.error).toContain("IU refuses");
+    expect(received).toHaveLength(0);
+  });
+});

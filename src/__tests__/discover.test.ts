@@ -138,3 +138,43 @@ describe("classifyModality — decision models", () => {
     expect(classifyModality("gpt-6-luna:decisions")).toBe("decision");
   });
 });
+
+// ── classifyModality — voice models ─────────────────────────────────────────────────
+
+describe("classifyModality — voice models", () => {
+  it.each([
+    "gpt-live-1",
+    "gpt-live-1.1",
+    "gpt-live-1.2",
+    "gpt-realtime",
+    "gpt-realtime-1.5",
+    "gpt-realtime-2",
+    "gpt-realtime-2.1",
+    "gpt-realtime-2.1-mini",
+    "gpt-realtime-2025-08-28",
+    "gpt-realtime-mini",
+    "gpt-realtime-mini-2025-12-15",
+    "gpt-realtime-translate",
+    "gemini-3.1-flash-live-preview",
+    "gemini-3.5-live-translate-preview",
+    "gemini-3.8-live",
+    "gemini-3.8-live-extended-thinking",
+    "gemini-4-live",
+    "gemini-4-live-translate",
+    "gemini-live-1",
+    "gemini-live-duplex-1",
+  ])("classifies %s as live", (id) => {
+    expect(classifyModality(id)).toBe("live");
+  });
+
+  it.each([
+    "gpt-live-transcribe",
+    "gpt-realtime-whisper",
+    "gemini-3.5-transcribe-live",
+    "gemini-transcribe-live-1",
+    "voxtral-mini-realtime-2602",
+    "voxtral-mini-realtime-latest",
+  ])("classifies %s as stt", (id) => {
+    expect(classifyModality(id)).toBe("stt");
+  });
+});

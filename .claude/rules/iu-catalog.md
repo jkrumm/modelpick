@@ -16,7 +16,9 @@ rename); the refresh commits it only when the catalog step succeeded. A failing 
 leg aborts before anything is written. It never deletes rows: probes and metrics hang off
 them. Modality: ChatCompletion/Responses means `llm` even with Embedding/ImageGeneration/
 audio capabilities listed (image-only models are the ones with ImageOutput or no
-Functions); an id only the decisions leg lists is a `decision` model. `make models` also refreshes the
+Functions); an id only the decisions leg lists is a `decision` model. Voice ids are decided by id before the
+capabilities (`voiceModality`: `live`, or `stt` for the transcription-only realtime ones), and the
+sync moves stored rows, delisted ones too. `make models` also refreshes the
 Replicate speech catalog. **Listed ≠ callable** — `make probe` (`bun run probe`) proves
 real access and residency.
 

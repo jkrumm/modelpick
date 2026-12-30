@@ -89,6 +89,8 @@ below — filename, the question it answers, its current verdict clause:
 - [decision-model.md](./decision-model.md) — the `decision` category (typed-answer classifiers:
   Clef, Jev, PPLX Decider, Luna's Decisions API) → `clef-eu` for email-gateway's decision lane
   (owner decision, 2026-10-09); the graded bench ranks three other models above it on accuracy.
+- [live-voice.md](./live-voice.md) — which model takes a voice call → `gpt-live-1.2`, the only one with WebRTC
+  through IU.
 - [model-configs.md](./model-configs.md) — the rollout reference: exact per-model settings,
   which gateway leg serves what, and the gateway-wide traps.
 - [reasoning-effort.md](./reasoning-effort.md) — the two effort ladders and what they cost →
