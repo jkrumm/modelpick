@@ -8,9 +8,10 @@ deploy:
   hold: 0m
 ship:
   - { via: push }
-# One lead: `make deploy` bootouts and bootstraps the one :7727 LaunchAgent (that race can leave it down), and the daily catalog refresh commits src/db/iu-catalog.ts to master, which concurrent leads would rebase-conflict on.
-leads: 1
 signals:
   github:
     author: jkrumm
     since: 2026-11-07T06:30:00Z
+# `remote: true`: it passes in the step image on a step host, so it may leave the mini (software-factory docs/project.md).
+steps:
+  check: { make: check, remote: true }
