@@ -633,16 +633,16 @@ describe("probeModel — STT", () => {
 
 describe("selectProbeTargets", () => {
   const catalog = [
-    { id: "eu/deepseek-v4.1-flash", modality: "llm" as const },
-    { id: "deepseek-v4.1-flash", modality: "llm" as const },
-    { id: "whisper", modality: "stt" as const },
-    { id: "openai/gpt-4o-transcribe", modality: "stt" as const },
-    { id: "gpt-image-1.5", modality: "image" as const },
+    { model_id: "eu/deepseek-v4.1-flash", modality: "llm" as const },
+    { model_id: "deepseek-v4.1-flash", modality: "llm" as const },
+    { model_id: "whisper", modality: "stt" as const },
+    { model_id: "openai/gpt-4o-transcribe", modality: "stt" as const },
+    { model_id: "gpt-image-1.5", modality: "image" as const },
   ];
 
   it("probes every route but the image models", () => {
     const targets = selectProbeTargets({ catalog, hasReferenceAudio: true });
-    expect(targets.map((m) => m.id)).toEqual([
+    expect(targets.map((m) => m.model_id)).toEqual([
       "eu/deepseek-v4.1-flash",
       "deepseek-v4.1-flash",
       "whisper",
@@ -650,9 +650,14 @@ describe("selectProbeTargets", () => {
     ]);
   });
 
+  it("keeps a realtime transcription model without reference audio", () => {
+    const realtime = [{ model_id: "gemini-transcribe-live-1", modality: "stt" as const }];
+    expect(selectProbeTargets({ catalog: realtime, hasReferenceAudio: false })).toEqual(realtime);
+  });
+
   it("leaves speech-to-text models out of a run without reference audio", () => {
     const targets = selectProbeTargets({ catalog, hasReferenceAudio: false });
-    expect(targets.map((m) => m.id)).toEqual(["eu/deepseek-v4.1-flash", "deepseek-v4.1-flash"]);
+    expect(targets.map((m) => m.model_id)).toEqual(["eu/deepseek-v4.1-flash", "deepseek-v4.1-flash"]);
   });
 });
 
@@ -687,10 +692,10 @@ describe("probeModel live", () => {
 
   afterEach(() => server.stop(true));
 
-  const probe = (id: string, prefix = "", timeoutMs = 2_000) => {
+  const probe = (id: string, prefix = "", timeoutMs = 2_000, modality: "live" | "stt" = "live") => {
     process.env["IU_OPENAI_BASE_URL"] = `http://127.0.0.1:${server.port}${prefix}/openai/v1`;
     process.env["IU_GEMINI_BASE_URL"] = `http://127.0.0.1:${server.port}${prefix}/gemini/v1beta`;
-    return probeModel({ model_id: id, modality: "live", provider: "x", timeoutMs });
+    return probeModel({ model_id: id, modality, provider: "x", timeoutMs });
   };
 
   it("is available at session.started", async () => {
@@ -720,6 +725,23 @@ describe("probeModel live", () => {
     });
     expect(await probe("gpt-live-1.2", "", 200)).toMatchObject({ probe_status: "timeout", accessible: false });
   });
+
+  it("probes a Gemini transcription model on the socket, asking for text", async () => {
+    const r = await probe("gemini-transcribe-live-1", "", 2_000, "stt");
+    expect(r).toMatchObject({ probe_status: "available", accessible: true });
+    expect(r.error).toContain("socket only");
+    expect(received[0]).toMatchObject({ setup: { generationConfig: { responseModalities: ["TEXT"] } } });
+  });
+
+  it.each(["gpt-live-transcribe", "gpt-realtime-whisper", "voxtral-mini-transcribe-realtime-3"])(
+    "stores %s as unknown with the socket IU refuses",
+    async (id) => {
+      const r = await probe(id, "", 2_000, "stt");
+      expect(r).toMatchObject({ probe_status: "unknown", accessible: false });
+      expect(r.error).toContain("IU refuses");
+      expect(received).toHaveLength(0);
+    },
+  );
 
   it("does not open a socket for a Realtime model", async () => {
     const r = await probe("gpt-realtime-2.1");

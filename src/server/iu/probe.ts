@@ -9,6 +9,7 @@ import {
 import { classifyProbe, isAccessible } from "./classify.js";
 import { probeReplicate } from "./replicate.js";
 import { probeLive } from "./live-probe.js";
+import { isRealtimeTranscription } from "./discover.js";
 import { buildDecisionRequest, type DecisionQuestion } from "./decision-client.js";
 import { DECISION_CATALOG } from "../../db/decision-models.js";
 import type { Modality, ProbeStatus, Residency, Transport } from "../../db/schema.js";
@@ -86,7 +87,7 @@ export async function probeModel(opts: ProbeOptions): Promise<ProbeResult> {
   const { model_id, modality, provider, transport = "iu", timeoutMs = PROBE_TIMEOUT_MS } = opts;
   const start = Date.now();
 
-  if (modality === "live") {
+  if (modality === "live" || (modality === "stt" && isRealtimeTranscription(model_id))) {
     const { probe_status, error } = await probeLive({ modelId: model_id, timeoutMs });
     return {
       model_id,
@@ -218,10 +219,14 @@ export async function probeModel(opts: ProbeOptions): Promise<ProbeResult> {
   };
 }
 
+/** A realtime transcription model is probed on its socket, which takes no audio. */
+const needsReferenceAudio = (row: { model_id: string; modality: Modality }): boolean =>
+  row.modality === "stt" && !isRealtimeTranscription(row.model_id);
+
 /** The catalog rows this run calls. Image models are catalog-only: a real generation costs
  *  money. Without reference audio no speech-to-text model can be tested, and a row stored
  *  anyway would read as "inaccessible", so they keep their last real probe instead. */
-export function selectProbeTargets<Row extends { modality: Modality }>({
+export function selectProbeTargets<Row extends { model_id: string; modality: Modality }>({
   catalog,
   hasReferenceAudio,
 }: {
@@ -229,7 +234,7 @@ export function selectProbeTargets<Row extends { modality: Modality }>({
   hasReferenceAudio: boolean;
 }): Row[] {
   return catalog.filter(
-    (c) => c.modality !== "image" && (c.modality !== "stt" || hasReferenceAudio),
+    (c) => c.modality !== "image" && (!needsReferenceAudio(c) || hasReferenceAudio),
   );
 }
 
@@ -305,7 +310,7 @@ export async function runProbe(): Promise<ProbeResult[]> {
     ? await generateReferenceAudio()
     : null;
   const toProbe = selectProbeTargets({ catalog, hasReferenceAudio: audioFixture !== null });
-  const skippedStt = audioFixture ? 0 : catalog.filter((c) => c.modality === "stt").length;
+  const skippedStt = audioFixture ? 0 : catalog.filter(needsReferenceAudio).length;
   if (skippedStt > 0) {
     console.warn(`[probe] no reference audio: ${skippedStt} speech-to-text models left out of this run`);
   }

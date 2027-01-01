@@ -18,7 +18,9 @@ them. Modality: ChatCompletion/Responses means `llm` even with Embedding/ImageGe
 audio capabilities listed (image-only models are the ones with ImageOutput or no
 Functions); an id only the decisions leg lists is a `decision` model. Voice ids are decided by id before the
 capabilities (`voiceModality`: `live`, or `stt` for the transcription-only realtime ones), and the
-sync moves stored rows, delisted ones too. `make models` also refreshes the
+sync moves stored rows, delisted ones too. The probe never sends a realtime transcription id
+(`isRealtimeTranscription`) to the batch route: Gemini's open their Live socket, the OpenAI and
+Mistral ones are stored `unknown` because IU refuses their socket (HTTP 500). `make models` also refreshes the
 Replicate speech catalog. **Listed ≠ callable** — `make probe` (`bun run probe`) proves
 real access and residency.
 

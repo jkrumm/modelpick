@@ -33,3 +33,5 @@ Look again when IU offers Gemini over WebRTC, or gpt-live is dropped.
 ## What the catalogue does
 
 Speech-to-speech models have the modality `live`. `make probe` opens their socket through the gateway, sends the first message and closes at `session.started` or `setupComplete`; no audio is sent. It proves the route, never that the model is good. `gpt-realtime*` is not probed, because IU refuses its socket (HTTP 500).
+
+Realtime transcription models stay `stt`. The Gemini ones are probed on the same Live socket. `gpt-live-transcribe`, `gpt-realtime-whisper` and the Voxtral realtime ids are stored `unknown`: they need a realtime transcription socket, which IU refuses (HTTP 500 on 1 January 2027), and `/live/sessions` rejects them.

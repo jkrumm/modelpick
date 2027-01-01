@@ -1,9 +1,10 @@
 import { classifyProbe } from "./classify.js";
+import { isRealtimeTranscription } from "./discover.js";
 import { IU_UPSTREAM_HEADER } from "./client.js";
 import type { ProbeStatus } from "../../db/schema.js";
 
-// A live model has no HTTP route that says "it works": its session is a socket. The probe
-// opens it, sends the session's first message and closes on the provider's "ready" answer.
+// A live model or a realtime transcription model has no HTTP route that says "it works": its
+// session is a socket. The probe opens it, sends the session's first message and closes on the provider's "ready" answer.
 // No audio is ever sent.
 
 const GEMINI_SOCKET_PATH = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
@@ -45,7 +46,8 @@ function protocolFor(modelId: string): LiveProtocol | null {
         setup: {
           model: `models/${modelId}`,
           generationConfig: {
-            responseModalities: ["AUDIO"],
+            // A transcription model writes down what it hears.
+            responseModalities: [isRealtimeTranscription(modelId) ? "TEXT" : "AUDIO"],
             // The thinking variant closes a setup that names no level.
             ...(modelId.includes("extended-thinking") ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
           },
@@ -69,6 +71,13 @@ function frameText(data: unknown): string {
 }
 
 export async function probeLive({ modelId, timeoutMs }: { modelId: string; timeoutMs: number }): Promise<LiveProbeOutcome> {
+  // Of the transcription models only Gemini's have a socket IU serves.
+  if (isRealtimeTranscription(modelId) && !modelId.startsWith("gemini-")) {
+    return {
+      probe_status: "unknown",
+      error: "not probed: realtime transcription socket only, which IU refuses (HTTP 500)",
+    };
+  }
   if (modelId.startsWith("gpt-realtime")) {
     return { probe_status: "unknown", error: "not probed: IU refuses the Realtime socket (HTTP 500)" };
   }
@@ -102,7 +111,8 @@ export async function probeLive({ modelId, timeoutMs }: { modelId: string; timeo
       }
       if (protocol.ready(frame)) {
         if (protocol.goodbye) socket.send(JSON.stringify(protocol.goodbye));
-        finish({ probe_status: "available", error: null });
+        const note = isRealtimeTranscription(modelId) ? "reachable over the Gemini Live socket only" : null;
+        finish({ probe_status: "available", error: note });
       } else if (frame["type"] === "error" || "error" in frame) {
         const { status: probe_status, error } = classifyProbe({ status: 400, body: text });
         finish({ probe_status, error });

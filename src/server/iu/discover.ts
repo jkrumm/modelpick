@@ -1,14 +1,19 @@
 import type { Modality } from "../../db/schema.js";
 import { isDecisionModel } from "../../db/decision-models.js";
 
+/** Transcription models that take audio over a socket only; the batch route refuses them. */
+export function isRealtimeTranscription(id: string): boolean {
+  return /^gemini-.*transcribe-live|^gemini-transcribe-live|^gpt-live-transcribe|^gpt-realtime-whisper|^voxtral-.*realtime/.test(
+    id.toLowerCase(),
+  );
+}
+
 /** Voice models the capability list and the patterns below get wrong. `live` holds a spoken
  *  conversation over its own socket; the realtime models that only write down speech stay `stt`.
  *  Null = not one of them. */
 export function voiceModality(id: string): "live" | "stt" | null {
   const s = id.toLowerCase();
-  if (/^gemini-.*transcribe-live|^gemini-transcribe-live|^gpt-live-transcribe|^gpt-realtime-whisper|^voxtral-.*realtime/.test(s)) {
-    return "stt";
-  }
+  if (isRealtimeTranscription(s)) return "stt";
   if (/^gpt-live-|^gpt-realtime(-|$)|^gemini-(.*-)?live(-|$)/.test(s)) return "live";
   return null;
 }
