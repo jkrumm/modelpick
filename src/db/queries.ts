@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./index.js";
 import { capabilityProbe, demo, metricSnapshot, models } from "./schema.js";
 import type { Modality, Lang, Model, ProbeStatus, Residency, Demo } from "./schema.js";
@@ -27,19 +27,15 @@ export interface ProbeSummary {
 }
 
 /** Latest capability_probe row per model — the one lookup both the alerts and the
- *  efficiency feed read access/residency from. Deduplicated in SQL: the table is an
- *  append-only history, and reading all of it blocks the server's event loop. */
+ *  efficiency feed read access/residency from. One index seek per catalog model: the table
+ *  is an append-only history, and reading or ranking all of it blocks the server's event loop. */
 export async function getLatestProbes(database: Database = db): Promise<Record<string, ProbeSummary>> {
-  const ranked = database
-    .select({
-      ...getTableColumns(capabilityProbe),
-      rank: sql<number>`row_number() over (partition by ${capabilityProbe.model_id} order by ${capabilityProbe.checked_at} desc, ${capabilityProbe.id} desc)`.as(
-        "rank",
-      ),
-    })
+  const rows = await database
+    .select()
     .from(capabilityProbe)
-    .as("ranked");
-  const rows = await database.select().from(ranked).where(eq(ranked.rank, 1));
+    .where(
+      sql`${capabilityProbe.id} in (select (select p.id from capability_probe p where p.model_id = ${models.id} order by p.checked_at desc, p.id desc limit 1) from ${models})`,
+    );
 
   return Object.fromEntries(
     rows.map((row) => [
@@ -57,30 +53,24 @@ export async function getLatestProbes(database: Database = db): Promise<Record<s
 
 // ── Epoch metric rows ─────────────────────────────────────────────────────────
 
-/** The newest `epoch` row per (model, metric, conditions) of the given metrics, picked in
- *  SQL (same order as `latestEpochRows`): metric_snapshot is an append-only history. */
+/** The newest `epoch` row per (model, metric, conditions) of the given metrics (same order as
+ *  `latestEpochRows`): metric_snapshot is an append-only history. SQLite takes the other
+ *  columns of a group from its `max()` row, and `idx_metric_snapshot_latest` covers the query
+ *  in group order, so nothing is sorted or read from the table. */
 export async function getLatestEpochRows(metrics: string[], database: Database = db) {
-  const ranked = database
+  return database
     .select({
-      ...getTableColumns(metricSnapshot),
-      rank: sql<number>`row_number() over (partition by ${metricSnapshot.model_id}, ${metricSnapshot.metric}, ${metricSnapshot.conditions} order by ${metricSnapshot.captured_at} desc, ${metricSnapshot.id} desc)`.as(
-        "rank",
-      ),
+      id: metricSnapshot.id,
+      model_id: metricSnapshot.model_id,
+      metric: metricSnapshot.metric,
+      conditions: metricSnapshot.conditions,
+      value: metricSnapshot.value,
+      captured_at: metricSnapshot.captured_at,
+      newest: sql<string>`max(${metricSnapshot.captured_at} || printf('%020d', ${metricSnapshot.id}))`,
     })
     .from(metricSnapshot)
     .where(and(eq(metricSnapshot.source, "epoch"), inArray(metricSnapshot.metric, metrics)))
-    .as("ranked");
-  return database
-    .select({
-      id: ranked.id,
-      model_id: ranked.model_id,
-      metric: ranked.metric,
-      conditions: ranked.conditions,
-      value: ranked.value,
-      captured_at: ranked.captured_at,
-    })
-    .from(ranked)
-    .where(eq(ranked.rank, 1));
+    .groupBy(metricSnapshot.metric, metricSnapshot.model_id, metricSnapshot.conditions);
 }
 
 // ── Demo operations ────────────────────────────────────────────────────────────

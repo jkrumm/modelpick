@@ -101,7 +101,7 @@ export const capabilityProbe = sqliteTable(
     checked_at: text("checked_at").notNull().default(now),
   },
   (t) => [
-    index("idx_capability_probe_model_id").on(t.model_id),
+    index("idx_capability_probe_latest").on(t.model_id, t.checked_at),
     index("idx_capability_probe_checked_at").on(t.checked_at),
   ],
 );
@@ -134,7 +134,15 @@ export const metricSnapshot = sqliteTable(
   (t) => [
     index("idx_metric_snapshot_model_id").on(t.model_id),
     index("idx_metric_snapshot_captured_at").on(t.captured_at),
-    index("idx_metric_snapshot_source_metric").on(t.source, t.metric),
+    // Covers getLatestEpochRows (db/queries.ts).
+    index("idx_metric_snapshot_latest").on(
+      t.source,
+      t.metric,
+      t.model_id,
+      t.conditions,
+      t.captured_at,
+      t.value,
+    ),
   ],
 );
 
