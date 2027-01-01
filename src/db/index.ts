@@ -13,7 +13,13 @@ import * as schema from "./schema.js";
 // (the scripts). Override with DATABASE_URL=file:/abs/path.db if needed.
 const url = process.env["DATABASE_URL"] ?? "file:modelpick.db";
 
-const sqlite = createClient({ url });
+// The web server reads this file while the refresh writes it, and one efficiency build holds its
+// read lock for seconds. libsql's default busy timeout is 0, which fails the write at once.
+const BUSY_TIMEOUT_MS = 60_000;
+
+export const openSqlite = (url: string) => createClient({ url, timeout: BUSY_TIMEOUT_MS });
+
+const sqlite = openSqlite(url);
 export const db = drizzle(sqlite, { schema });
 
 // Scripts call `await client.end()` to release the connection before the

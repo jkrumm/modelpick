@@ -120,6 +120,8 @@ elsewhere.
   bind mount gives the fcntl/virtiofs corruption already measured twice here (linewatch
   2026-07-30, work dashboard 2026-07-21/26). Same-host processes get real SQLite locking; a
   VM boundary does not.
+- **The refresh and the web server share the file** — `openSqlite` (`src/db/index.ts`) sets a
+  busy timeout; a client opened without it fails a write with `SQLITE_BUSY` whenever the web reads.
 - **No plaintext `.env`** — `secrets-run run --env-file=.env.tpl` resolves keys; a raw
   `op run` hangs on the headless mini (cache backend there, `op` on the MacBook).
 - **`db:push` refuses data-loss statements interactively** — dropping a column needs

@@ -42,13 +42,19 @@ export interface RefreshDeps {
   collectT3Usage: () => Promise<T3Result>;
 }
 
+/** Drizzle's own message is the whole SQL with its parameters; why it failed is only in `cause`. */
+function describeError(err: unknown): string {
+  if (!(err instanceof Error) || err.cause === undefined) return String(err);
+  return `${String(err.cause)} (${err.message.slice(0, 200)})`;
+}
+
 async function runStep(name: string, fn: () => Promise<string>): Promise<RefreshStepResult> {
   try {
     const message = await fn();
     console.log(`[refresh] ${name}: ${message}`);
     return { ok: true, message };
   } catch (err) {
-    const message = String(err);
+    const message = describeError(err);
     console.error(`[refresh] ${name} FAILED: ${message}`);
     return { ok: false, message };
   }
